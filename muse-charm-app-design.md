@@ -129,6 +129,9 @@ The safe box is for **content and data**. App chrome that doesn't need reading a
 - **Page-cycle bar in a thicker bottom frame:** give multi-page apps a thicker bottom frame band (below the safe box, roughly y 402–480) that holds the prev/next buttons **and** the page indicators. The cycling chrome sits in the frame, not over the page, so it never covers sensor data or content.
 - **No "Page 1 of 4" counters** when page indicators (dots) already show position — the counter is redundant. Name the page/test if useful; don't number it.
 - **A framed app must contain EVERYTHING inside the frame-adjusted safe area** (§3: x 66–414, y 52–428 for a 12px frame). The unframed 48px box is not enough once a frame exists: the example calculator's bottom key row was clipped by the corner curve until its content was contained the way the Woodland Calculator contains its keypad.
+- **Justify notch-side elements TO the notch:** an element beside the notch is anchored at the notch's edge and its content extends outward toward its screen edge (left element right-aligned ending at the notch, right element left-aligned starting at the notch). Anchoring at the screen edges instead strands short content far from the notch and clips long content at the corner curve.
+- **Inset the bottom frame's round buttons toward the centre:** buttons at the far edges of the bottom band get clipped by the corner curve — give the band generous side padding (~76px) so the buttons sit clear of the curve.
+- **When a frame is added, shift the main items to fit inside it:** content crossing the centre must start below the notch dip's bottom point (+ margin), and the layout's height must be budgeted to the frame-adjusted safe area — fixed min-heights on grid/flex children (e.g. 48px keys × 5 rows) can exceed the budget and push the last row over the frame. The Woodland Calculator is the reference for a framed layout that fits.
 
 ## 5. Type, colour, touch
 
