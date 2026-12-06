@@ -354,6 +354,6 @@ Observed on device: a Web Audio app played at **100% regardless of the device vo
   // every tone/noise gain node connects to `master`, not `ac.destination`
   ```
 - **Set the initial audio level to 40–50% when the app starts** (master gain 0.4–0.5) — full volume on a small speaker at close range is harsh. The other shipped apps do the equivalent by capping per-sound gains low (Sensor Playground peaks ~0.22; Fidget originally ran 0.32 layered tone+noise straight to the output, which is why it stood out as blasting).
-- **Volume settings/controls are the app author's choice:** the baseline pattern that works across the shipped Charm apps is just the initial 40–50% master level plus a sound on/off toggle. Whether and how to give the user volume settings or controls beyond that is up to each app — incorporate them however fits the app's design.
+- **Volume settings/controls are the app author's choice:** the only baseline is setting the initial audio level to 40–50% at startup. Whether to give the user any volume settings or controls at all — including a sound on/off toggle — and how to build them is up to each app; incorporate them however fits the app's design.
 - Per-sound gains (e.g. 0.10 tick, 0.32 pop) are *relative* levels under the master — keep them modest and let the master do the scaling.
 - Create/resume the AudioContext inside a user gesture (the first-touch pattern again), or sounds will silently not play.
