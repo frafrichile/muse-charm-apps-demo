@@ -82,7 +82,7 @@ assets/
 ### Calculator
 A clean, modern calculator — intentionally *not* themed, so you can copy its structure for any app. Shows: safe-box layout without a frame, auto-shrinking display type, ≥48px keys, tabular numbers, pointer-event keys, desktop keyboard support for testing.
 
-The framed geometry in this guide was locked from two apps confirmed perfect on the real device (Dec 6, 2026): the Woodland Calculator (12px frame, pad x 66–414, y 52–428) and the Charm Speed Test (10px rim, tiles x 66–414) — their teardrop notch path is the one in §4 of the design guide, copied verbatim.
+The framed geometry in this guide was locked from two apps confirmed perfect on the real device (Dec 6, 2026): the Woodland Calculator (12px frame, pad x 66–414, y 52–428) and the Charm Speed Test (10px rim, tiles x 66–414) — their teardrop notch path is the one in §4 of the design guide, copied verbatim. **Any border, rim, or bevel that crosses the top centre counts as a frame** and must dip as that teardrop — a straight rim across the top centre gets cut off by the camera (see §4's classification rule).
 
 ### Sensor Demo
 Four pages — Bubble Level, Motion Lab (gyro + shake), Touch Pad (multi-touch painting), Battery — in the same clean style. Shows: Generic Sensor API setup, the Start Sensors button, freshness-based liveness with an rAF watchdog, derived pitch/roll, per-sensor diagnostics (state + error *name* only, so it fits the small screen), and the Battery API.

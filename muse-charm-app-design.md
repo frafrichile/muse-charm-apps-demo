@@ -111,6 +111,9 @@ stroke: M a−20 y  L a y  (same two curves)  L b+20 y
 
 Without a frame, just keep the camera zone empty — no dip needed.
 
+**What counts as a frame — the classification rule (clarified Dec 6, 2026):** ANY border, rim, bevel, outline, or decorative band that **crosses the top centre** (the camera zone, x 160–320) counts as a frame for notch purposes — no matter what it is called, how thin it is, or whether it is described as an "inset rim" rather than a frame. It must dip around the camera as the teardrop above, or stop short of the camera zone entirely. There is no third option: a straight border/rim drawn across the top centre WILL be cut off by the real camera lens sitting on top of it. (This exact mistake shipped once: a builder treated a top border as an inset rim, ran it straight across, and the notch cut it off on device.) Calling an element a rim, bevel, trim, or shell does not exempt it — if it crosses the top centre, it is a frame.
+
+
 ### Confirmed reference implementations (on device, 2026-12-06)
 
 The **Woodland Calculator** and the **Charm Speed Test** were confirmed by the device owner on 2026-12-06 to look perfect on the real Charm — their borders, padding, teardrop notch, and large-curved-corner framing match the device exactly. **They generally follow this spec because the spec's framed-app geometry was locked from them. Treat them as the reference implementations for framed apps and copy their geometry:**
