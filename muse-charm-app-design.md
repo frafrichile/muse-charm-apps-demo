@@ -133,7 +133,7 @@ The **Woodland Calculator** and the **Charm Speed Test** were confirmed by the d
 
 The safe box is for **content and data**. App chrome that doesn't need reading at a glance should live in the dead space outside it, so it never covers data:
 
-- **Beside the notch:** the strips left and right of the camera zone (x < 160 and x > 320, y 0–64) are otherwise wasted. Put small chrome there — e.g. the current page/test name on the **left** of the notch and a live/status indicator on the **right**.
+- **Beside the notch:** the strips left and right of the camera zone (x < 176 and x > 304, y 0–64) are otherwise wasted. Put small chrome there — e.g. the current page/test name on the **left** of the notch and a live/status indicator on the **right**.
 - **Page-cycle bar in a thicker bottom frame:** give multi-page apps a thicker bottom frame band (below the safe box, roughly y 402–480) that holds the prev/next buttons **and** the page indicators. The cycling chrome sits in the frame, not over the page, so it never covers sensor data or content.
 - **No "Page 1 of 4" counters** when page indicators (dots) already show position — the counter is redundant. Name the page/test if useful; don't number it.
 - **A framed app must contain EVERYTHING inside the frame-adjusted safe area** (§3: x 66–414, y 52–428 for a 12px frame). The unframed 48px box is not enough once a frame exists: the example calculator's bottom key row was clipped by the corner curve until its content was contained the way the Woodland Calculator contains its keypad.
