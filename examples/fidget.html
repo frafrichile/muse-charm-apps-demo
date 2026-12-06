@@ -207,6 +207,42 @@
     position:absolute;left:50%;bottom:56px;transform:translateX(-50%) translateY(14px);opacity:0;pointer-events:none;
     background:var(--ink);color:#fff;padding:9px 15px;border-radius:999px;font-weight:800;font-size:15px;transition:.25s;z-index:40;box-shadow:0 10px 24px rgba(0,0,0,.2);white-space:nowrap;
   }
+
+  /* ---- Lights out: the Flip switch is the app's light switch ----
+     ON (default at startup) = the light design above. OFF = everything
+     goes dark: frame, screen, cells, controls and the avatar all switch
+     to a dark palette. Drawn entirely with our own colours, so
+     color-scheme stays "light only" and the WebView never interferes. */
+  #stage,#stage .screen,#stage .cell,#stage .toggle-btn,#stage .reset,#stage .count-pill{transition:background .35s,background-color .35s,color .35s,box-shadow .35s}
+  body.lights-out{background:#000}
+  .lights-out#stage{background:linear-gradient(145deg,#101623,#0b0e14 42%,#05070a)}
+  .lights-out .screen{background:#10141d;box-shadow:inset 0 3px 10px rgba(0,0,0,.6),inset 0 -2px 0 rgba(255,255,255,.06),inset 0 0 0 2px rgba(255,255,255,.05)}
+  .lights-out .bevel{box-shadow:inset 4px 4px 0 rgba(255,255,255,.05),inset -6px -6px 0 rgba(0,0,0,.5),inset 0 0 0 3px rgba(70,80,100,.35),inset 0 10px 24px rgba(0,0,0,.4),inset 0 -14px 28px rgba(0,0,0,.5)}
+  .lights-out .notch path:nth-of-type(2){fill:#12161f}
+  .lights-out .cell{box-shadow:inset 0 2px 0 rgba(255,255,255,.06),inset 0 -3px 0 rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.35)}
+  .lights-out .cell-pink{background:#33202c}
+  .lights-out .cell-blue{background:#1a2740}
+  .lights-out .cell-mint{background:#16302a}
+  .lights-out .cell-lav{background:#282040}
+  .lights-out .cell-pink .label{color:#e77aa8!important}
+  .lights-out .cell-blue .label{color:#6db3e8!important}
+  .lights-out .cell-mint .label{color:#4cc79a!important}
+  .lights-out .cell-lav .label{color:#a98fe8!important}
+  .lights-out .count-pill{background:rgba(0,0,0,.45);color:#cfd6e4;border-color:rgba(255,255,255,.12)}
+  .lights-out .toggle-btn,.lights-out .reset{background:#1e2533;color:#e8ecf4;border-color:rgba(255,255,255,.1);box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .lights-out .big-btn{background:radial-gradient(circle at 32% 28%,#a34a72,var(--pink-d) 42%,#8e2a56 78%);box-shadow:0 8px 0 #6e1f42,0 12px 20px rgba(0,0,0,.5),inset 0 3px 6px rgba(255,255,255,.25),inset 0 -6px 10px rgba(0,0,0,.35);color:#ffd6e8}
+  .lights-out .knob{background:radial-gradient(circle at 35% 30%,#4a6d99,var(--blue-d) 45%,#2c5a8a 85%);box-shadow:0 6px 0 #1d4066,0 10px 18px rgba(0,0,0,.5),inset 0 3px 6px rgba(255,255,255,.25),inset 0 -6px 10px rgba(0,0,0,.4)}
+  .lights-out .knob-ticks{opacity:.35}
+  .lights-out .switch-track{background:linear-gradient(90deg,#232b3d,#1a2130)}
+  .lights-out .switch-track[aria-checked="true"]{background:linear-gradient(90deg,#7be3b8,#2fbf8f)}
+  .lights-out .slider-track-visual{background:linear-gradient(90deg,#2c2450,#3a2f66)}
+  .lights-out .slider-fill{background:linear-gradient(90deg,#5a3ec9,#7a5ce0)}
+  .lights-out input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 32% 28%,#cbbcf5,#9775fa 45%,#7048c9);border-color:#3a2f66;box-shadow:0 4px 0 #3a2490,0 8px 14px rgba(0,0,0,.55)}
+  .lights-out input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 32% 28%,#cbbcf5,#9775fa 45%,#7048c9);border-color:#3a2f66;box-shadow:0 4px 0 #3a2490,0 8px 14px rgba(0,0,0,.55)}
+  .lights-out .avatar-face{background:radial-gradient(circle at 34% 28%,#3a3550,#2a2438 55%,#1d1930);border-color:#3a3550;box-shadow:0 6px 0 rgba(0,0,0,.5),0 9px 16px rgba(0,0,0,.55),inset 0 3px 6px rgba(255,255,255,.08)}
+  .lights-out #avatar [fill="#3a2e3f"]{fill:#e8e2f2}
+  .lights-out #avatar [stroke="#3a2e3f"]{stroke:#e8e2f2}
+  .lights-out .toast{border:1px solid rgba(255,255,255,.25)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
 </style>
@@ -283,11 +319,11 @@
       <section class="cell cell-mint" aria-label="Flip switch">
         <div class="cell-head">
           <div class="label" style="color:#0b8754">Flip</div>
-          <span class="count-pill"><span class="switch-state" id="switchState">OFF</span> · <span id="switchCount">0</span></span>
+          <span class="count-pill"><span class="switch-state on" id="switchState">ON</span> · <span id="switchCount">0</span></span>
         </div>
         <div class="control">
-          <button class="switch-track" id="switchBtn" role="switch" aria-checked="false" aria-label="Flip switch">
-            <span class="switch-thumb" id="switchThumb">○</span>
+          <button class="switch-track" id="switchBtn" role="switch" aria-checked="true" aria-label="Flip switch — toggles the app between light and dark">
+            <span class="switch-thumb" id="switchThumb">●</span>
           </button>
         </div>
       </section>
@@ -505,14 +541,20 @@
   });
   renderKnob();
 
-  // 3 Switch
+  // 3 Switch — the app's light switch. Starts ON in light mode; flipping
+  // it off puts the whole app into lights-out (dark) mode, and back.
   var sw=document.getElementById('switchBtn'), swState=document.getElementById('switchState'), swThumb=document.getElementById('switchThumb');
-  var isOn=false;
-  sw.addEventListener('click', function(){
-    isOn=!isOn; sw.setAttribute('aria-checked', String(isOn));
+  var isOn=true;
+  function applyLights(){
+    document.body.classList.toggle('lights-out', !isOn);
+    stage.classList.toggle('lights-out', !isOn);
+    sw.setAttribute('aria-checked', String(isOn));
     swState.textContent=isOn?'ON':'OFF'; swState.classList.toggle('on', isOn); swThumb.textContent=isOn?'●':'○';
+  }
+  sw.addEventListener('click', function(){
+    isOn=!isOn; applyLights();
     bump('sw','switchCount'); sndClack(isOn); buzz([22,30,22]);
-    if(isOn) react('on','On!','bounce',1200); else react('off','Off…',null,1200);
+    if(isOn) react('on','Lights on!','bounce',1200); else react('off','Lights out…',null,1200);
   });
 
   // 4 Slider
@@ -535,7 +577,7 @@
     totalEl.textContent='0';
     ['btnCount','knobCount','switchCount','sliderCount'].forEach(function(id){ document.getElementById(id).textContent='0'; });
     angle=0; renderKnob(); lastTickSector=null;
-    if(isOn){ isOn=false; sw.setAttribute('aria-checked','false'); swState.textContent='OFF'; swState.classList.remove('on'); swThumb.textContent='○'; }
+    if(!isOn){ isOn=true; applyLights(); }
     slider.value='3'; lastSliderVal=3; renderSlider();
     avatar.setAttribute('data-mood','idle'); avatarWrap.classList.remove('glow'); avatarTilt.style.transform='';
     sndTick(); buzz(20); toast('Counters reset');
