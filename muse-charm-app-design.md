@@ -305,7 +305,7 @@ For edge-hugging graphics, a hidden panel can adjust `--corner` (144), frame wid
 
 ## Colour scheme — the Charm WebView auto-darkens light pages (learned Dec 6, 2026)
 
-A light pastel app rendered **light on a phone but dark/inverted on the Charm**: the Charm's Android WebView applies forced auto-darkening to pages that don't declare a colour scheme. The fix, confirmed on device, is to declare light explicitly in every app that has a designed palette:
+A light pastel app rendered **light on a phone but dark/inverted on the Charm**: the Charm is **locked to dark mode system-wide — there is no light or auto theme setting on the device** (confirmed by the owner Dec 6, 2026), and its Android WebView applies forced auto-darkening to pages that don't declare a colour scheme. Declaring `color-scheme` in the app is therefore the ONLY way an app can show a light design. The fix, confirmed on device, is to declare light explicitly in every app that has a designed palette:
 
 ```html
 <meta name="color-scheme" content="light only" />
