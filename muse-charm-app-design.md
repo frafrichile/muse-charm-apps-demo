@@ -45,6 +45,14 @@ Why:
 
 ## 3. Safe zones
 
+**The principle: safe zone first, outside space for chrome — guided, not forbidden.** Main content — everything the user reads, and every primary action — lives in the safe box. The space outside it is not dead, though: used well, it holds app *chrome* (status, page names, page-cycle bars, frames) so chrome never covers content. Used badly, it clips. The guidance that keeps it good:
+
+- Outside space is for **chrome only** — small, non-critical elements. Never put data, body text, or a primary action there.
+- **Beside the notch** (x < 160 / x > 320, y 0–64): justify elements TO the notch — anchored at its edge, content extending outward (see "Chrome lives outside the safe box" in §4).
+- **Bottom edge:** a thicker bottom frame band (below the safe box) may hold prev/next buttons and page indicators; inset round buttons toward the centre (~76px side padding) so the corner curve clears them.
+- **Everywhere else outside the box**, respect the corner curve: use the inset table/formula below, and check the corner-clipped preview before shipping. If an element can't clear the curve with margin, it belongs back in the safe box.
+
+
 ```
         0        160   320       480
    0    ┌──────────[ camera ]──────┐   <- y 0-64: keep x 160-320 clear

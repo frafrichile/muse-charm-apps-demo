@@ -20,7 +20,7 @@ Then read `muse-charm-app-design.md` in full before writing code.
 - Viewport meta: `width=device-width, initial-scale=1, user-scalable=no` — do NOT hard-code `width=480`.
 - Panel: 466×466 physical px, ~330 ppi, Android 16 WebView. **Never use 368×448 — that's the Muse Gadget, a different device.**
 - Corners: **144px radius**, hardware-clipped. Don't round the stage yourself; let backgrounds run edge-to-edge.
-- Safe box: all readable/tappable content inside **48px inset** (x 48–432, y 48–432).
+- Safe box: all readable/tappable content inside **48px inset** (x 48–432, y 48–432). **Safe zone first:** main content and primary actions live in the safe box; the space outside it is for app chrome only (status, page names, page-cycle bars, frames), used guided — justified to the notch, bottom band inset from the corner curve, corner formula checked (design guide §3 principle + §4 chrome rules). Unguided outside-space use clips.
 - Camera zone: keep **x 160–320, y 0–64** clear. **Never draw a fake lens/camera dot.**
 - Full-width elements only between **y 144–336**.
 - If you draw a frame: inner radius = `144 − frame width`; content must clear the frame's inner curve — check each corner element with `distance(element corner-centre, curve centre) + element radius ≤ inner radius − 8`, curve centres (144,144), (336,144), (144,336), (336,336). A framed keypad example: 12px frame + 4px border → fits x 66–414, y 52–428.
