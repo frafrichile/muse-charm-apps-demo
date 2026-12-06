@@ -68,3 +68,5 @@ Available: `Accelerometer`, `Gyroscope`, `AbsoluteOrientationSensor`/`RelativeOr
 - `examples/calculator.html` — clean modern calculator to copy structure from
 - `examples/sensor-demo.html` — sensor patterns to copy code from
 - `assets/safe-zones.svg` — visual safe-zone diagram
+
+- **Vibration & volume:** `navigator.vibrate()` works well on the Charm (short guarded pulses, pattern arrays, always a toggle). Web Audio does NOT honour the device system volume and a page cannot read it — route all sound through a master GainNode defaulting to 0.4 and ship an in-app volume slider + mute. Full code in the design guide's "Vibration & volume" section.

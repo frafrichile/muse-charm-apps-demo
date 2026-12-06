@@ -318,3 +318,42 @@ A light pastel app rendered **light on a phone but dark/inverted on the Charm**:
 ```
 
 Use `dark only` the same way for a deliberately dark app. Never leave `color-scheme` undeclared — the WebView will recolour the page to match the device theme and the designed palette will not survive.
+
+## Vibration & volume (learned Dec 6, 2026, from the Fidget app)
+
+### Vibration — `navigator.vibrate()` works well on the Charm ✅
+
+Confirmed on device: the Fidget app's haptics feel great. Implementation that worked, copied from that app:
+
+```js
+var hapticOn = true;
+function buzz(pattern){
+  if(!hapticOn) return;
+  if(navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} }
+}
+buzz(18);          // single short tap — button pop
+buzz(8);           // tiny tick — knob detent / step
+buzz([22,30,22]);  // pattern: vibrate 22ms, pause 30ms, vibrate 22ms — switch clack
+navigator.vibrate(0); // cancel any running pattern
+```
+
+Rules:
+- **Guard it** (`if(navigator.vibrate)` + try/catch) — support varies, failure must be silent.
+- **Short pulses:** 8–30ms for UI feedback. Long buzzes feel cheap and drain battery.
+- **Patterns are arrays:** `[on, off, on, …]` in ms — use them to give different controls distinct feels (one tap for a button, double-tap for a switch).
+- **Always ship a haptics on/off toggle** next to the sound toggle, and fire one confirmation buzz when the user turns it back on.
+- No permission or first-touch unlock is needed for vibration (unlike sensors and audio).
+
+### Volume — Web Audio does NOT honour the Charm's system volume ⚠️
+
+Observed on device: a Web Audio app played at **100% regardless of the device volume setting**. A web page **cannot read or control the Android system volume**, so "follow the system volume" is not available to Charm apps. Instead:
+
+- **Route EVERY sound through one master GainNode** — never connect a source straight to `ac.destination`:
+  ```js
+  var master = ac.createGain(); master.gain.value = masterVol; master.connect(ac.destination);
+  // every tone/noise gain node connects to `master`, not `ac.destination`
+  ```
+- **Default the master low: 0.4 (40%)** — full volume on a small speaker at close range is harsh, and the user cannot turn it down with the device buttons.
+- **Ship an in-app volume slider (0–100%) plus a mute toggle.** The slider is the user's only volume control inside your app, so it must exist and be reachable (≥48px target).
+- Per-sound gains (e.g. 0.10 tick, 0.32 pop) are *relative* levels under the master — keep them modest and let the master do the scaling.
+- Create/resume the AudioContext inside a user gesture (the first-touch pattern again), or sounds will silently not play.
