@@ -54,7 +54,7 @@ Why:
 
 
 ```
-        0        160   320       480
+        0        176   304       480
    0    ┌──────────[ camera ]──────┐   <- y 0-64: keep x 176-304 clear
         │  ╭──────────────────╮    │
   48    │  │  SAFE BOX        │    │   <- inset 48px on every side
@@ -118,6 +118,8 @@ stroke: M a−20 y  L a y  (same two curves)  L b+20 y
 ```
 
 Without a frame, just keep the camera zone empty — no dip needed.
+
+In the safe-zones diagram (`assets/safe-zones.svg`) the same curve is drawn starting at the **top edge of the device (y=0)** — shoulders flowing straight into the edge, with no rectangular step or strip at the ends. In a framed app the strip above the inner line is the frame itself, so no step shows there either; a step only appears when the dip is drawn standalone with the frame-line strip left on.
 
 **What counts as a frame — the classification rule (clarified Dec 6, 2026):** ANY border, rim, bevel, outline, or decorative band that **crosses the top centre** (the camera zone, x 176–304) counts as a frame for notch purposes — no matter what it is called, how thin it is, or whether it is described as an "inset rim" rather than a frame. It must dip around the camera as the teardrop above, or stop short of the camera zone entirely. There is no third option: a straight border/rim drawn across the top centre WILL be cut off by the real camera lens sitting on top of it. (This exact mistake shipped once: a builder treated a top border as an inset rim, ran it straight across, and the notch cut it off on device.) Calling an element a rim, bevel, trim, or shell does not exempt it — if it crosses the top centre, it is a frame.
 

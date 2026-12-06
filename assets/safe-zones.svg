@@ -10,8 +10,9 @@
     <!-- safe box -->
     <rect x="48" y="48" width="384" height="384" rx="18" fill="none" stroke="#3ddc97" stroke-width="3" stroke-dasharray="10 6"/>
     <rect x="48" y="48" width="384" height="384" rx="18" fill="#3ddc97" opacity="0.07"/>
-    <!-- keep-clear BOUNDING BOX for the camera: 150 wide x 58 deep is the
-         box to keep content out of, NOT the shape/size of the cutout -->
+    <!-- keep-clear BOUNDING BOX for the camera: 128 wide x 64 deep
+         (x 176-304, y 0-64) is the box to keep content out of,
+         NOT the shape/size of the cutout -->
     <rect x="26" y="2" width="148" height="60" fill="#f5b84c" opacity="0.13"/>
     <rect x="306" y="2" width="148" height="60" fill="#f5b84c" opacity="0.13"/>
     <rect x="176" y="0" width="128" height="64" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.8"/>
@@ -24,11 +25,16 @@
     <line x1="306" y1="16" x2="306" y2="50" stroke="#f5b84c" stroke-width="2"/>
     <!-- bottom frame band: page-cycle bar lives here, below the safe box -->
     <rect x="0" y="402" width="480" height="78" fill="#5b8cff" opacity="0.10"/>
-    <!-- actual frame dip: TEARDROP, exact path used in the Speed Test app
-         (frame line y=12, widest 150 at that line, tapering to a point at
-         240,58 — 46px below the frame line). Filled area narrows quickly,
-         so it is only a little padding around the circular camera. -->
-    <path d="M165 0 L165 12 C198 12 194.7 58 240 58 C285.3 58 282 12 315 12 L315 0 Z" fill="#1e2533" stroke="#8b95a7" stroke-width="2"/>
+    <!-- the frame dip: a TEARDROP drawn for the diagram starting at the
+         TOP EDGE of the device (y=0), so the shoulders flow straight into
+         the edge with NO rectangular step or strip. Same bell curve as the
+         reference apps (widest 150 at the top, tapering to a soft point at
+         240,58), just anchored at y=0 instead of a frame's inner line —
+         in a framed app the strip above the inner line is the frame
+         itself, so no step shows there either. Filled area narrows
+         quickly: only a little padding around the circular camera. -->
+    <path d="M165 0 C198 0 194.7 58 240 58 C285.3 58 282 0 315 0 Z" fill="#1e2533"/>
+    <path d="M165 0 C198 0 194.7 58 240 58 C285.3 58 282 0 315 0" fill="none" stroke="#8b95a7" stroke-width="2"/>
     <!-- the circular camera itself, near the top centre of the teardrop (schematic) -->
     <circle cx="240" cy="21" r="11" fill="#000" stroke="#666" stroke-width="1.5"/>
     <circle cx="240" cy="21" r="4" fill="#1a2a44"/>
