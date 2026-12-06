@@ -187,6 +187,7 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
     <div class="rowSplit">
       <div class="sideStats">
         <div class="stat"><div class="v num" id="spinV">0</div><div class="l">Spin °/s</div></div>
+        <div class="stat"><div class="v num" id="tiltV">0°</div><div class="l">Tilt angle</div></div>
       </div>
       <div class="sideStats">
         <div class="stat"><div class="v num" id="magV">9.8</div><div class="l">Accel mag</div></div>
@@ -426,7 +427,9 @@ function render(now){
   }
   if(cur===2){
     document.getElementById('spinV').textContent=Math.round(Math.abs(S.gz));
-
+    // Tilt angle: how far the Charm is tipped from flat, 0° flat to 90°
+    // upright, from the gravity vector — acos(|az| / |a|).
+    document.getElementById('tiltV').textContent=Math.round(Math.acos(Math.min(1,Math.abs(S.az)/Math.max(S.mag,0.001)))*180/Math.PI)+'°';
     document.getElementById('magV').textContent=fmt(S.mag,1);
     document.getElementById('peakV').textContent=fmt(S.peak,1);
     meter=Math.max(0,meter-dt*14);document.getElementById('meterFill').style.width=meter+'%';
