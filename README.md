@@ -23,7 +23,7 @@ This repo is the short, practical version of everything learned building real ap
 | **Camera zone** | **x 160–320, y 0–64** — keep-clear *bounding box* only. The actual cutout is a narrow **teardrop** with a little padding around the small circular camera — not an oval that size. Never draw a fake lens. |
 | **Tap targets / type** | Taps **≥48px**. Type minimums: labels 13px, body 17px, values 28px, hero 48px. |
 
-Plus: full-width elements only between **y 144–336** (where the sides are straight), single tap & long-press only — **double-taps don't work reliably** — and text only on flat backgrounds at ≥4.5:1 contrast. True black `#000` is free on AMOLED.
+Plus: full-width elements only between **y 144–336** (where the sides are straight), single tap, double tap & long-press all work well (double-tap only failed in the very first version, where it zoomed the page — the standard setup in this guide disables that), and text only on flat backgrounds at ≥4.5:1 contrast. True black `#000` is free on AMOLED.
 
 ## Page setup (copy-paste)
 
@@ -87,6 +87,3 @@ The framed geometry in this guide was locked from two apps confirmed perfect on 
 ### Sensor Demo
 Four pages — Bubble Level, Motion Lab (gyro + shake), Touch Pad (multi-touch painting), Battery — in the same clean style. Shows: Generic Sensor API setup, the Start Sensors button, freshness-based liveness with an rAF watchdog, derived pitch/roll, per-sensor diagnostics (state + error *name* only, so it fits the small screen), and the Battery API.
 
-## Licence / notes
-
-Measurements were taken on a real Muse Charm (Android 16 WebView). The Muse Gadget is a *different* device (368×448) — don't use its numbers here. Panel colour shifts warm browns pinker and greens more teal, so check colours on device before calling them final.

@@ -33,7 +33,7 @@ Then read `muse-charm-app-design.md` in full before writing code.
 - Minimums: **labels 13px, body/status 17px, values 28px, hero 48px+**. Never go smaller — cut words.
 - Text only on flat backgrounds, ≥4.5:1 contrast. Status lines: one line, ≤~30 chars.
 - True black `#000` for empty space (AMOLED pixels off). Avoid large pure-white areas. Panel shifts browns pinker, greens tealer — note that final colours need an on-device check.
-- Tap targets **≥48px**. **Single tap and long-press (~650ms) only — double/triple-taps are unreliable, never use them.** Pointer Events, block `contextmenu`. Hidden settings via single tap on title or long-press, never multi-tap.
+- Tap targets **≥48px**. **Single tap, double tap, and long-press (~650ms) all work well** — as long as the page uses the standard setup (`user-scalable=no`, `touch-action: manipulation`); double-tap only failed in the very first version of these apps, where it zoomed the page. Pointer Events, block `contextmenu`. Hidden settings via single tap, double tap, or long-press on the title — avoid triple-tap for critical actions.
 - Deliver as a full app/Space, not an in-chat widget — widget taps don't reliably register on the Charm.
 
 ## Sensors — mandatory patterns
