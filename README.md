@@ -4,7 +4,7 @@ Build full-screen apps ("Spaces") that actually fit the **Muse Charm**: a 2″ r
 
 This repo is the short, practical version of everything learned building real apps on the device — screen geometry, safe zones, the notch, and the sensor quirks that will waste your afternoon if you don't know them first.
 
-![Muse Charm safe zones](assets/safe-zones.svg)
+![Muse Charm safe zones](assets/safe-zones.png)
 
 ## Quick start
 
@@ -77,7 +77,8 @@ examples/
   calculator.html            ← clean modern calculator, no sensors
   sensor-demo.html           ← tilt / gyro+shake / touch / battery, Start Sensors pattern
 assets/
-  safe-zones.svg             ← the diagram above
+  safe-zones.png             ← the diagram above (rendered from the SVG, with Joshua's Muse avatar)
+  safe-zones.svg             ← the diagram source
 ```
 
 ## Examples

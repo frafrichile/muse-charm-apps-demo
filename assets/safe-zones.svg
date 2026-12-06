@@ -12,7 +12,18 @@
     <rect x="48" y="48" width="384" height="384" rx="18" fill="#3ddc97" opacity="0.07"/>
     <!-- keep-clear BOUNDING BOX for the camera: 150 wide x 58 deep is the
          box to keep content out of, NOT the shape/size of the cutout -->
+    <rect x="26" y="2" width="148" height="60" fill="#f5b84c" opacity="0.13"/>
+    <rect x="306" y="2" width="148" height="60" fill="#f5b84c" opacity="0.13"/>
     <rect x="176" y="0" width="128" height="64" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.8"/>
+    <!-- side sections beside the notch: chrome lives here, justified TO the
+         notch — anchors ~11px in from the teardrop border at this height
+         (x174 / x306), content extending outward to the screen edge -->
+    <rect x="24" y="20" width="146" height="26" rx="8" fill="#f5b84c" opacity="0.14"/>
+    <rect x="310" y="20" width="146" height="26" rx="8" fill="#f5b84c" opacity="0.14"/>
+    <line x1="174" y1="16" x2="174" y2="50" stroke="#f5b84c" stroke-width="2"/>
+    <line x1="306" y1="16" x2="306" y2="50" stroke="#f5b84c" stroke-width="2"/>
+    <!-- bottom frame band: page-cycle bar lives here, below the safe box -->
+    <rect x="0" y="402" width="480" height="78" fill="#5b8cff" opacity="0.10"/>
     <!-- actual frame dip: TEARDROP, exact path used in the Speed Test app
          (frame line y=12, widest 150 at that line, tapering to a point at
          240,58 — 46px below the frame line). Filled area narrows quickly,
@@ -27,6 +38,9 @@
     <text x="240" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#ff9a9a">TEARDROP NOTCH — little padding</text>
     <text x="240" y="112" text-anchor="middle" font-size="12" fill="#ffb3b3">around the circular camera</text>
     <text x="240" y="130" text-anchor="middle" font-size="11" fill="#8b95a7">dashed = keep-clear box x 176–304 · y 0–64</text>
+    <text x="97" y="37" text-anchor="middle" font-size="10" fill="#f5b84c">page name · ~11px in</text>
+    <text x="383" y="37" text-anchor="middle" font-size="10" fill="#f5b84c">status · ~11px in</text>
+    <text x="240" y="446" text-anchor="middle" font-size="11" fill="#8fb4ff">bottom frame band — page buttons + dots live here</text>
     <text x="240" y="225" text-anchor="middle" font-size="20" font-weight="800" fill="#3ddc97">SAFE BOX</text>
     <text x="240" y="250" text-anchor="middle" font-size="14">x 48–432 · y 48–432</text>
     <text x="240" y="272" text-anchor="middle" font-size="12" fill="#8b95a7">all readable / tappable content in here</text>

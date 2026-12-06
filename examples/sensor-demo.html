@@ -22,7 +22,7 @@
      roll = atan2(ax, sqrt(ay^2+az^2)) — never atan2(ax, az).
   5. Battery via navigator.getBattery() — no permission, no start.
 
-  Pages: 1 Tilt (bubble level) · 2 Motion (gyro + shake) · 3 Touch · 4 Battery
+  Pages: 1 Tilt (bubble level) · 2 Spin (gyro pinwheel) · 3 Motion (gyro + shake) · 4 Touch · 5 Battery
 -->
 <style>
   :root{
@@ -89,6 +89,17 @@
   #bubble{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8e2,var(--amber) 55%,#c07f16);transform:translate(-50%,-50%)}
   #steadyTxt{font-size:17px;font-weight:700;color:var(--green);text-align:center;margin-top:6px}
 
+  #pinwheel{width:148px;height:148px;flex:none}
+  #pinwheel svg{width:100%;height:100%;display:block}
+  #spinWheel{transform-origin:50% 50%}
+  /* Spin page — pinwheel driven by gyroscope z, plus drag-to-spin. */
+  #pinBox{position:relative;width:150px;height:150px;flex:none;margin:2px auto 0}
+  #pinwheel{position:absolute;inset:0;border-radius:50%;cursor:grab;touch-action:none;
+    background:conic-gradient(from 0deg,#f5b84c 0 90deg,#3ddc97 90deg 180deg,#56ccf2 180deg 270deg,#ff6b6b 270deg 360deg);
+    border:3px solid #2c3a55;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  #pinwheel:active{cursor:grabbing}
+  #pinMark{position:absolute;left:50%;top:8px;width:16px;height:16px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 0 0 3px rgba(0,0,0,.25)}
+  #pinCap{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8e2,var(--amber) 55%,#c07f16);transform:translate(-50%,-50%);border:3px solid #2c3a55}
   #shakeCount{font-size:44px;font-weight:800;text-align:center;line-height:1;color:var(--amber)}
   #meterOuter{height:20px;border-radius:999px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-top:6px}
   #meterFill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width .12s}
@@ -151,6 +162,39 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
       <div class="rvals num" id="rawAccel">x <b>–</b> · y <b>–</b> · z <b>–</b></div>
       <div class="diag" id="diagLine"><span class="dcell">accel <b>…</b></span><span class="dcell">gyro <b>…</b></span><span class="dcell">tilt <b>…</b></span></div>
     </div>
+  </section>
+
+  <section class="page" data-title="Spin Wheel" data-kicker="Spin">
+    <div class="rowSplit">
+      <div id="pinwheel"><svg viewBox="0 0 100 100" aria-hidden="true"><g id="spinWheel">
+        <path d="M50 50 L50 6 A44 44 0 0 1 88 28 Z" fill="#f5b84c"/>
+        <path d="M50 50 L88 28 A44 44 0 0 1 88 72 Z" fill="#56ccf2"/>
+        <path d="M50 50 L88 72 A44 44 0 0 1 50 94 Z" fill="#3ddc97"/>
+        <path d="M50 50 L50 94 A44 44 0 0 1 12 72 Z" fill="#ff6b6b"/>
+        <path d="M50 50 L12 72 A44 44 0 0 1 12 28 Z" fill="#9775fa"/>
+        <path d="M50 50 L12 28 A44 44 0 0 1 50 6 Z" fill="#5b8cff"/>
+      </g><circle cx="50" cy="50" r="9" fill="#0b0e14" stroke="#f2f4f8" stroke-width="3"/></svg></div>
+      <div class="sideStats">
+        <div class="stat"><div class="v num" id="spinRateV">0</div><div class="l">Spin °/s</div></div>
+        <div class="stat"><div class="v num" id="spinTurnsV">0.0</div><div class="l">Turns</div></div>
+        <div class="stat"><div class="v num" id="spinDirV">—</div><div class="l">Direction</div></div>
+      </div>
+    </div>
+    <div class="hint">Twirl the Charm flat in your hand — the wheel follows your spin</div>
+    <div class="raw"><div class="rlab">Gyroscope · °/s</div>
+      <div class="rvals num" id="rawSpin">z <b>–</b></div></div>
+  </section>
+
+
+  <section class="page" data-title="Spin" data-kicker="Spin">
+    <div id="pinBox"><div id="pinwheel"><div id="pinMark"></div><div id="pinCap"></div></div></div>
+    <div class="rowSplit" style="margin-top:10px">
+      <div class="stat"><div class="v num" id="spinRateV">0</div><div class="l">Spin °/s</div></div>
+      <div class="stat"><div class="v num" id="spinTurnsV">0.0</div><div class="l">Turns</div></div>
+    </div>
+    <div class="hint" id="spinDirV" style="margin-top:8px">Spin the Charm like a top — or drag the wheel!</div>
+    <div class="raw"><div class="rlab">Gyroscope z · °/s</div>
+      <div class="rvals num" id="rawSpin">z <b>–</b></div></div>
   </section>
 
   <section class="page" data-title="Motion Lab" data-kicker="Gyro + Shake">
@@ -308,6 +352,7 @@ startBtn.addEventListener('click',function(){
 });
 
 /* ---- pages ---- */
+var spinAngle=0,spinTotal=0;
 var pages=Array.prototype.slice.call(document.querySelectorAll('.page'));
 var dotsBox=document.getElementById('dots'),cur=0;
 pages.forEach(function(_,i){var d=document.createElement('button');d.className='dot';d.setAttribute('aria-label','Page '+(i+1));
@@ -360,6 +405,18 @@ touchPad.addEventListener('pointerup',touchUp);touchPad.addEventListener('pointe
 document.getElementById('touchStrip').addEventListener('click',function(){seq=0;maxSimul=Object.keys(touches).length;tctx.clearRect(0,0,touchCanvas.width,touchCanvas.height);refreshTouch();});
 refreshTouch();
 
+/* ---- spin page: pinwheel follows gyro z, plus drag-to-spin ---- */
+var spinAngle=0,spinVel=0,spinDrag=null;
+var pinwheel=document.getElementById('pinwheel');
+function pinAngle(e){var r=pinwheel.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI;}
+pinwheel.addEventListener('pointerdown',function(e){e.preventDefault();try{pinwheel.setPointerCapture(e.pointerId);}catch(err){}
+  spinDrag={a:pinAngle(e),t:performance.now(),vel:0};});
+pinwheel.addEventListener('pointermove',function(e){if(!spinDrag)return;var a=pinAngle(e),now=performance.now();
+  var d=a-spinDrag.a;if(d>180)d-=360;if(d<-180)d+=360;spinAngle+=d;
+  var dt=Math.max(1,now-spinDrag.t)/1000;spinDrag.vel=spinDrag.vel*0.7+(d/dt)*0.3;spinDrag.a=a;spinDrag.t=now;});
+function pinEnd(){if(!spinDrag)return;spinVel=spinDrag.vel;spinDrag=null;}
+pinwheel.addEventListener('pointerup',pinEnd);pinwheel.addEventListener('pointercancel',pinEnd);
+
 /* ---- render loop (rAF watchdog — timers are throttled in this WebView) ---- */
 var bubble=document.getElementById('bubble'),liveDot=document.getElementById('liveDot'),liveTxt=document.getElementById('liveTxt');
 var lastT=performance.now(),hzTimer=0,steady=0,lastDiag='';
@@ -385,7 +442,16 @@ function render(now){
       +'<span class="dcell">tilt <b>'+oSt+'</b>'+(dg.orient.err?'<span style="color:#ff6b6b">'+shortErr(dg.orient.err)+'</span>':'')+'</span>';
     if(line!==lastDiag){lastDiag=line;document.getElementById('diagLine').innerHTML=line;}
   }
+  // Spin page: integrate gyro z into the pinwheel angle (accumulates on any page)
+  if(fresh(S.gyroT)){ spinAngle+=S.gz*dt; spinTotal+=S.gz*dt; }
   if(cur===1){
+    document.getElementById('spinWheel').setAttribute('transform','rotate('+spinAngle.toFixed(1)+' 50 50)');
+    document.getElementById('spinRateV').textContent=Math.round(Math.abs(S.gz));
+    document.getElementById('spinTurnsV').textContent=(Math.abs(spinTotal)/360).toFixed(1);
+    document.getElementById('spinDirV').textContent=S.gz>8?'CW ↻':(S.gz<-8?'CCW ↺':'—');
+    document.getElementById('rawSpin').innerHTML='z <b>'+fmt(S.gz,0)+'</b>';
+  }
+  if(cur===2){
     document.getElementById('spinV').textContent=Math.round(Math.abs(S.gz));
     document.getElementById('headingV').textContent=Math.round(S.alpha)+'°';
     document.getElementById('magV').textContent=fmt(S.mag,1);
@@ -393,7 +459,7 @@ function render(now){
     meter=Math.max(0,meter-dt*14);document.getElementById('meterFill').style.width=meter+'%';
     document.getElementById('rawGyro').innerHTML='α <b>'+fmt(S.gz,0)+'</b> · β <b>'+fmt(S.gx,0)+'</b> · γ <b>'+fmt(S.gy,0)+'</b>';
   }
-  if(cur===2){sizeCanvas();tctx.save();tctx.globalCompositeOperation='destination-out';tctx.fillStyle='rgba(0,0,0,0.045)';tctx.fillRect(0,0,touchCanvas.width,touchCanvas.height);tctx.restore();}
+  if(cur===3){sizeCanvas();tctx.save();tctx.globalCompositeOperation='destination-out';tctx.fillStyle='rgba(0,0,0,0.045)';tctx.fillRect(0,0,touchCanvas.width,touchCanvas.height);tctx.restore();}
   requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
