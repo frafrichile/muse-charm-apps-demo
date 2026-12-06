@@ -10,20 +10,23 @@
     <!-- safe box -->
     <rect x="48" y="48" width="384" height="384" rx="18" fill="none" stroke="#3ddc97" stroke-width="3" stroke-dasharray="10 6"/>
     <rect x="48" y="48" width="384" height="384" rx="18" fill="#3ddc97" opacity="0.07"/>
-    <!-- camera zone -->
-    <rect x="160" y="0" width="160" height="64" fill="#ff6b6b" opacity="0.35"/>
-    <rect x="165" y="6" width="150" height="52" rx="26" fill="#000"/>
-    <circle cx="240" cy="26" r="10" fill="#222" stroke="#444"/>
-    <!-- corner guides -->
-    <circle cx="144" cy="144" r="4" fill="#f5b84c"/>
-    <circle cx="336" cy="144" r="4" fill="#f5b84c"/>
-    <circle cx="144" cy="336" r="4" fill="#f5b84c"/>
-    <circle cx="336" cy="336" r="4" fill="#f5b84c"/>
+    <!-- keep-clear BOUNDING BOX for the camera: 150 wide x 58 deep is the
+         box to keep content out of, NOT the shape/size of the cutout -->
+    <rect x="160" y="0" width="160" height="64" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.8"/>
+    <!-- actual frame dip: TEARDROP, exact path used in the Speed Test app
+         (frame line y=12, widest 150 at that line, tapering to a point at
+         240,58 — 46px below the frame line). Filled area narrows quickly,
+         so it is only a little padding around the circular camera. -->
+    <path d="M165 0 L165 12 C198 12 194.7 58 240 58 C285.3 58 282 12 315 12 L315 0 Z" fill="#1e2533" stroke="#8b95a7" stroke-width="2"/>
+    <!-- the circular camera itself, near the top centre of the teardrop (schematic) -->
+    <circle cx="240" cy="21" r="11" fill="#000" stroke="#666" stroke-width="1.5"/>
+    <circle cx="240" cy="21" r="4" fill="#1a2a44"/>
   </g>
   <rect x="0.5" y="0.5" width="479" height="479" rx="144" fill="none" stroke="#555" stroke-width="2"/>
   <g font-family="system-ui,sans-serif" fill="#f2f4f8">
-    <text x="240" y="110" text-anchor="middle" font-size="15" font-weight="700" fill="#ff9a9a">CAMERA ZONE — keep clear</text>
-    <text x="240" y="130" text-anchor="middle" font-size="12" fill="#ffb3b3">x 160–320 · y 0–64</text>
+    <text x="240" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#ff9a9a">TEARDROP NOTCH — little padding</text>
+    <text x="240" y="112" text-anchor="middle" font-size="12" fill="#ffb3b3">around the circular camera</text>
+    <text x="240" y="130" text-anchor="middle" font-size="11" fill="#8b95a7">dashed = keep-clear box x 160–320 · y 0–64</text>
     <text x="240" y="225" text-anchor="middle" font-size="20" font-weight="800" fill="#3ddc97">SAFE BOX</text>
     <text x="240" y="250" text-anchor="middle" font-size="14">x 48–432 · y 48–432</text>
     <text x="240" y="272" text-anchor="middle" font-size="12" fill="#8b95a7">all readable / tappable content in here</text>

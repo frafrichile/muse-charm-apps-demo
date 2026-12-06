@@ -11,7 +11,7 @@
 | Viewport | **480×480 CSS px**, square (1 CSS px ≈ 0.97 device px) |
 | Runtime | Android 16 WebView (UA contains `Muse Charm`) |
 | Shape | Squircle — corners round off at a **144px radius** |
-| Camera | Cutout top-center — treat **150px wide × 58px deep** as covered |
+| Camera | Small circular lens, top-center. Keep-clear **bounding box 150px wide × 58px deep** — the actual cutout is a much narrower **teardrop** (§4), not an oval that size |
 | Colours | True black `#000` is free (pixels off). Panel shifts warm browns pinker, greens more teal. Avoid large pure-white areas. |
 | Rating | IP54 splash-resistant — not waterproof |
 
@@ -60,7 +60,7 @@ Why:
 ```
 
 - **Readable / tappable content:** inside **48px inset** — x 48–432, y 48–432.
-- **Camera zone:** keep **x 160–320, y 0–64** clear of anything that matters.
+- **Camera zone:** keep **x 160–320, y 0–64** clear of anything that matters. This box is the keep-clear bounding box only — the teardrop cutout inside it is far narrower (§4).
 - **Full-width elements:** only between **y 144–336**, where sides are straight.
 - **Exact corner inset** for a row `d` px from top/bottom: `inset = 144 − √(144² − (144 − d)²)`
 
@@ -80,23 +80,43 @@ If you draw a border/frame following the screen edge:
   Curve centres: (144,144), (336,144), (144,336), (336,336). Inner radius = `144 − frame − border`.
 - Worked example: 12px frame + 4px border → inner radius 128 → a 4-column keypad fits at x 66–414, y 52–428.
 
-## 4. Camera notch
+## 4. Camera notch — a teardrop, not an oval
 
-The camera is real hardware. **Never draw a fake lens or camera dot.**
+The camera is a **small circular lens near the top centre**. **Never draw a fake lens or camera dot in an app** (the schematic circle in the diagram is only to show where the real one sits).
 
-With a frame, the frame dips around the camera as one smooth bell curve:
-- **150px wide**, bottoms **46px below** the frame's inner line. Shoulders curve in. No rectangle, no box corners.
-- Fill with the frame's own texture via a full-size 480×480 layer clipped with `clip-path: path()`.
-- If the frame has a border, draw it along the same curve as an SVG stroke.
+Two different things are easy to confuse — keep them separate:
 
-Reference path, with `y = frame + 2`, `d = y + depth`, `a = 240 − width/2`, `b = 240 + width/2`, `k = width × 0.22`:
+1. **Keep-clear bounding box: 150px wide × 58px deep** (x 160–320, y 0–64). This is just the rectangle to keep content out of. It is **NOT** the size or shape of the cutout — do not draw a 150×58 oval, pill, or rectangle. An earlier version of the safe-zones diagram drew exactly that oval; it was wrong and has been replaced.
+2. **The actual frame dip: a teardrop (bell) shape.** If the app has a frame, the frame dips around the camera as one smooth teardrop:
+   - Widest at the frame's inner line: **150px wide** (x 165–315 in the reference apps).
+   - It **tapers quickly** as it goes down, narrowing to a soft point at the centre bottom — so the filled area is far narrower than the bounding box, with **only a little padding around the circular camera**.
+   - Bottom point: **46px below the frame's inner line** (58px from the top edge in the 10–12px-frame reference apps).
+   - Shoulders curve in. No rectangle, no oval, no square or rounded-box corners.
+   - Fill with the frame's own texture. Use a full-size (480×480) layer clipped with `clip-path: path()`, so its texture lines up exactly with the frame.
+   - If the frame has a border line, draw it along the same curve as an SVG stroke, so the line runs unbroken into the dip and back out.
+
+**Exact path from the confirmed reference apps** — copy this verbatim for a 10px rim (Speed Test), and see the formula below for other frame widths:
+
+```
+fill:   M165 0 L165 12 C198 12 194.7 58 240 58 C285.3 58 282 12 315 12 L315 0 Z
+stroke: M145 12 L165 12 C198 12 194.7 58 240 58 C285.3 58 282 12 315 12 L335 12
+```
+
+General form, with `y = frame + 2` (the border's centre line), `d = y + depth`, `a = 240 − width/2`, `b = 240 + width/2` and `k = width × 0.22`:
 
 ```
 fill:   M a 0  L a y  C a+k y, a+.9k d, 240 d  C b−.9k d, b−k y, b y  L b 0 Z
 stroke: M a−20 y  L a y  (same two curves)  L b+20 y
 ```
 
-Without a frame, just keep the camera zone empty.
+Without a frame, just keep the camera zone empty — no dip needed.
+
+### Confirmed reference implementations (on device, 2026-12-06)
+
+The **Woodland Calculator** and the **Charm Speed Test** were confirmed by the device owner on 2026-12-06 to look perfect on the real Charm — their borders, padding, teardrop notch, and large-curved-corner framing match the device exactly. **They generally follow this spec because the spec's framed-app geometry was locked from them. Treat them as the reference implementations for framed apps and copy their geometry:**
+
+- **Calculator:** 12px wood frame, 4px field border, inner radius `144 − 12`; notch generated with `frame=12, width=150, depth=46` (y=14, bottom=60); content pad at **x 66–414, y 52–428** — the frame-adjusted safe area in §3.
+- **Speed Test:** 10px rim, 4px field border, inner radius `144 − 10`; notch path above verbatim (y=12, bottom=58); result tiles at **x 66–414**; numbers only on flat dark plates.
 
 ## 5. Type, colour, touch
 

@@ -20,7 +20,7 @@ This repo is the short, practical version of everything learned building real ap
 | **Viewport** | **480 × 480 CSS px** (panel is 466×466 physical, ~330 ppi) |
 | **Corner radius** | **144px** — squircle. Don't round your stage; hardware clips it. |
 | **Safe box** | **Inset 48px on every side** — x 48–432, y 48–432. All readable/tappable content lives here. |
-| **Camera zone** | **x 160–320, y 0–64** — keep clear. Never draw a fake lens. |
+| **Camera zone** | **x 160–320, y 0–64** — keep-clear *bounding box* only. The actual cutout is a narrow **teardrop** with a little padding around the small circular camera — not an oval that size. Never draw a fake lens. |
 | **Tap targets / type** | Taps **≥48px**. Type minimums: labels 13px, body 17px, values 28px, hero 48px. |
 
 Plus: full-width elements only between **y 144–336** (where the sides are straight), single tap & long-press only — **double-taps don't work reliably** — and text only on flat backgrounds at ≥4.5:1 contrast. True black `#000` is free on AMOLED.
@@ -81,6 +81,8 @@ assets/
 
 ### Calculator
 A clean, modern calculator — intentionally *not* themed, so you can copy its structure for any app. Shows: safe-box layout without a frame, auto-shrinking display type, ≥48px keys, tabular numbers, pointer-event keys, desktop keyboard support for testing.
+
+The framed geometry in this guide was locked from two apps confirmed perfect on the real device (Dec 6, 2026): the Woodland Calculator (12px frame, pad x 66–414, y 52–428) and the Charm Speed Test (10px rim, tiles x 66–414) — their teardrop notch path is the one in §4 of the design guide, copied verbatim.
 
 ### Sensor Demo
 Four pages — Bubble Level, Motion Lab (gyro + shake), Touch Pad (multi-touch painting), Battery — in the same clean style. Shows: Generic Sensor API setup, the Start Sensors button, freshness-based liveness with an rAF watchdog, derived pitch/roll, per-sensor diagnostics (state + error *name* only, so it fits the small screen), and the Battery API.

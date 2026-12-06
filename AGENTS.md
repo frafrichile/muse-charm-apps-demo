@@ -24,7 +24,7 @@ Then read `muse-charm-app-design.md` in full before writing code.
 - Camera zone: keep **x 160–320, y 0–64** clear. **Never draw a fake lens/camera dot.**
 - Full-width elements only between **y 144–336**.
 - If you draw a frame: inner radius = `144 − frame width`; content must clear the frame's inner curve — check each corner element with `distance(element corner-centre, curve centre) + element radius ≤ inner radius − 8`, curve centres (144,144), (336,144), (144,336), (336,336). A framed keypad example: 12px frame + 4px border → fits x 66–414, y 52–428.
-- Frame notch: one smooth bell curve, **150px wide, 46px below** the frame's inner line, shoulders curving in, filled with the frame's texture, border stroked along the same curve. No rectangles. Formula in design guide §4.
+- Frame notch: one smooth **teardrop**, widest **150px at the frame's inner line, 46px below** it at the centre point, tapering quickly with only a little padding around the small circular camera, filled with the frame's texture, border stroked along the same curve. **No rectangles, no ovals/pills** — the 150×58 figure is a keep-clear bounding box, not the cutout shape. Exact verbatim path + formula in design guide §4. The Woodland Calculator and Charm Speed Test are the confirmed-perfect reference implementations — copy their geometry.
 - Don't add a fit panel / FIT button / title-tap handler unless the user asks.
 
 ## Type, colour, touch
