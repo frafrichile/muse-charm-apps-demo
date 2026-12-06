@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Sensor Demo — Muse Charm Example</title>
+<!--
+  Muse Charm Example: Sensor Demo (clean modern design)
+
+  Teaches the patterns that actually work on the Charm:
+  1. Generic Sensor API at 60Hz (Accelerometer, Gyroscope, Orientation)
+  2. THE FIRST-TOUCH GATE: the WebView delivers ZERO readings until the
+     user touches the screen once. No error fires — sensors just say
+     "waiting". The Start Sensors button exists to BE that first touch.
+     Once readings are fresh, it fades out. Show it on every page.
+  3. Liveness = freshness (reading within 2s), never a one-time latch.
+     A watchdog driven by requestAnimationFrame restarts stalled feeds.
+  4. Pitch/roll are DERIVED from the accelerometer gravity vector.
+     The Charm's orientation sensor streams yaw only.
+     roll = atan2(ax, sqrt(ay^2+az^2)) — never atan2(ax, az).
+  5. Battery via navigator.getBattery() — no permission, no start.
+
+  Pages: 1 Tilt (bubble level) · 2 Motion (gyro + shake) · 3 Touch · 4 Battery
+-->
+<style>
+  :root{
+    --bg:#0b0e14; --surface:#151a24; --surface2:#1e2533; --border:#262f42;
+    --ink:#f2f4f8; --dim:#8b95a7; --accent:#5b8cff; --amber:#f5b84c;
+    --green:#3ddc97; --red:#ff6b6b; --sky:#56ccf2;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;
+    user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+  #stage{position:fixed;left:50%;top:50%;width:480px;height:480px;overflow:hidden;background:var(--bg)}
+  button{font-family:inherit;cursor:pointer;border:0;color:var(--ink)}
+  .num{font-variant-numeric:tabular-nums}
+
+  header{position:absolute;left:48px;right:48px;top:64px;height:26px;display:flex;align-items:center;justify-content:space-between}
+  #kicker{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--amber);text-transform:uppercase}
+  #liveDot{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--dim)}
+  #liveDot i{width:11px;height:11px;border-radius:50%;background:#556;display:block}
+  #liveDot.on i{background:var(--green);box-shadow:0 0 10px var(--green)}
+  #pageTitle{position:absolute;left:48px;right:48px;top:92px;font-size:27px;font-weight:800;line-height:1.05;transition:opacity .25s}
+
+  /* Start Sensors — the first-touch gate. See header comment. */
+  #startBtn{position:absolute;left:48px;right:48px;top:92px;height:52px;z-index:30;border-radius:16px;
+    background:var(--amber);color:#231600;border:2px solid #ffe1a0;font-size:20px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 6px 22px rgba(245,184,76,.35);
+    transition:opacity .25s,transform .25s,visibility .25s}
+  #startBtn small{font-size:13px;font-weight:700;opacity:.75}
+  #stage.sensors-live #startBtn{opacity:0;visibility:hidden;pointer-events:none}
+  #stage:not(.sensors-live) #pageTitle{opacity:0}
+  #stage:not(.sensors-live) .page{top:152px}
+  .page{transition:top .25s}
+
+  .page{position:absolute;left:48px;right:48px;top:130px;bottom:106px;display:none;flex-direction:column;overflow:hidden}
+  .page.active{display:flex}
+  .raw{margin-top:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px 12px 7px}
+  .raw .rlab{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+  .raw .rvals{font-size:17px;font-weight:700;white-space:nowrap}
+  .raw .rvals b{color:var(--sky)}
+  .diag{display:flex;gap:8px;font-size:13px;font-weight:700;color:var(--dim);margin-top:4px;padding-top:4px;border-top:1px solid var(--border)}
+  .diag b{color:var(--amber)} .dcell{flex:1;display:flex;flex-direction:column}
+  .hint{font-size:17px;font-weight:600;color:var(--dim);text-align:center;line-height:1.3}
+  .rowSplit{display:flex;gap:12px;align-items:flex-start}
+  .sideStats{flex:1;display:flex;flex-direction:column;gap:8px}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px 10px 7px;text-align:center}
+  .stat .v{font-size:28px;font-weight:800;line-height:1.1}
+  .stat .l{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+
+  #level{position:relative;width:112px;height:112px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 42%,#1c2a44,#101623 72%);border:3px solid #2c3a55}
+  #levelRing{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;border:3px dashed var(--amber);transform:translate(-50%,-50%)}
+  #bubble{position:absolute;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8e2,var(--amber) 55%,#c07f16);transform:translate(-50%,-50%)}
+  #steadyTxt{font-size:17px;font-weight:700;color:var(--green);text-align:center;margin-top:6px}
+
+  #shakeCount{font-size:52px;font-weight:800;text-align:center;line-height:1;color:var(--amber)}
+  #meterOuter{height:24px;border-radius:999px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-top:10px}
+  #meterFill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width .12s}
+
+  #touchPad{position:relative;width:100%;flex:1;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;touch-action:none}
+  #touchCanvas{position:absolute;inset:0;width:100%;height:100%}
+  #touchHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24px;font-size:17px;font-weight:600;color:var(--dim);pointer-events:none}
+  .touchDot{position:absolute;width:56px;height:56px;border-radius:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#0b0e14;pointer-events:none;border:3px solid rgba(255,255,255,.8)}
+  #touchStrip{margin-top:8px;height:40px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:999px;font-size:17px;font-weight:600;color:var(--dim)}
+  #touchStrip b{color:var(--amber)}
+
+  #ringBox{position:relative;width:140px;height:140px;flex:none}
+  #ringBox svg{transform:rotate(-90deg)}
+  #battPct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #battPct .p{font-size:36px;font-weight:800;line-height:1}
+  #battPct .c{font-size:13px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+  .mini{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px 10px 6px}
+  .mini .v{font-size:24px;font-weight:800}
+  .mini .l{font-size:13px;font-weight:700;color:var(--dim);text-transform:uppercase}
+
+  nav{position:absolute;left:48px;right:48px;bottom:48px;height:52px;display:flex;align-items:center;justify-content:space-between}
+  .navBtn{width:52px;height:52px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-size:26px;font-weight:800}
+  #dots{display:flex;gap:4px}
+  .dot{width:40px;height:40px;border-radius:50%;background:transparent;position:relative}
+  .dot::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#334;transform:translate(-50%,-50%)}
+  .dot.on::after{background:var(--amber);width:16px;height:16px}
+</style>
+<script>
+/* Early legacy listeners — registered in <head> so a devicemotion fired
+   during load isn't missed. Buffered and drained by the main script. */
+window.__early={motion:null,orient:null};
+addEventListener('devicemotion',function(e){var a=e.accelerationIncludingGravity,r=e.rotationRate;
+  window.__early.motion={ax:a?a.x:null,ay:a?a.y:null,az:a?a.z:null,rb:r?r.beta:null,rg:r?r.gamma:null,ra:r?r.alpha:null,t:performance.now()};});
+addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===null&&e.gamma===null)return;
+  window.__early.orient={a:e.alpha,b:e.beta,g:e.gamma,t:performance.now()};});
+</script>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div id="kicker">1 of 4 · Tilt</div>
+    <div id="liveDot"><i></i><span id="liveTxt">starting…</span></div>
+  </header>
+  <button id="startBtn" type="button">▶ Start Sensors <small>tap to wake</small></button>
+  <div id="pageTitle">Bubble Level</div>
+
+  <section class="page active" data-title="Bubble Level" data-kicker="1 of 4 · Tilt">
+    <div class="rowSplit">
+      <div id="level"><div id="levelRing"></div><div id="bubble"></div></div>
+      <div class="sideStats">
+        <div class="stat"><div class="v num" id="pitchV">0°</div><div class="l">Pitch ↕</div></div>
+        <div class="stat"><div class="v num" id="rollV">0°</div><div class="l">Roll ↔</div></div>
+      </div>
+    </div>
+    <div id="steadyTxt">Tilt to roll the bubble home</div>
+    <div class="raw"><div class="rlab">Accelerometer · m/s²</div>
+      <div class="rvals num" id="rawAccel">x <b>–</b> · y <b>–</b> · z <b>–</b></div>
+      <div class="diag" id="diagLine"><span class="dcell">accel <b>…</b></span><span class="dcell">gyro <b>…</b></span><span class="dcell">tilt <b>…</b></span></div>
+    </div>
+  </section>
+
+  <section class="page" data-title="Motion Lab" data-kicker="2 of 4 · Gyro + Shake">
+    <div class="rowSplit">
+      <div class="sideStats">
+        <div class="stat"><div class="v num" id="spinV">0</div><div class="l">Spin °/s</div></div>
+        <div class="stat"><div class="v num" id="headingV">0°</div><div class="l">Heading</div></div>
+      </div>
+      <div class="sideStats">
+        <div class="stat"><div class="v num" id="magV">9.8</div><div class="l">Accel mag</div></div>
+        <div class="stat"><div class="v num" id="peakV">9.8</div><div class="l">Peak</div></div>
+      </div>
+    </div>
+    <div id="shakeCount" class="num">0</div>
+    <div class="hint">shakes — shake the Charm!</div>
+    <div id="meterOuter"><div id="meterFill"></div></div>
+    <div class="raw"><div class="rlab">Gyroscope · °/s</div>
+      <div class="rvals num" id="rawGyro">α <b>–</b> · β <b>–</b> · γ <b>–</b></div></div>
+  </section>
+
+  <section class="page" data-title="Touch Pad" data-kicker="3 of 4 · Touch">
+    <div id="touchPad"><canvas id="touchCanvas" width="384" height="220"></canvas><div id="touchDots"></div>
+      <div id="touchHint">Touch &amp; drag — try 2, 3, 4 fingers</div></div>
+    <div id="touchStrip"><span>Fingers <b class="num" id="touchActive">0</b></span><span>·</span><span>Most at once <b class="num" id="touchMax">0</b></span></div>
+  </section>
+
+  <section class="page" data-title="Battery" data-kicker="4 of 4 · Battery">
+    <div class="rowSplit">
+      <div id="ringBox">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="59" fill="none" stroke="#262f42" stroke-width="13"/>
+          <circle id="ringFg" cx="70" cy="70" r="59" fill="none" stroke="#3ddc97" stroke-width="13" stroke-linecap="round" stroke-dasharray="371" stroke-dashoffset="100"/>
+        </svg>
+        <div id="battPct"><div class="p num" id="battPctV">–%</div><div class="c" id="battState">battery</div></div>
+      </div>
+      <div class="sideStats">
+        <div class="mini"><div class="v num" id="battTime">—</div><div class="l">Time left</div></div>
+        <div class="mini"><div class="v num" id="hzMotion">0 Hz</div><div class="l">Motion feed</div></div>
+        <div class="mini"><div class="v num" id="hzOrient">0 Hz</div><div class="l">Tilt feed</div></div>
+      </div>
+    </div>
+    <div class="raw"><div class="rlab">Battery API raw</div>
+      <div class="rvals num" id="rawBatt">level <b>–</b> · charging <b>–</b></div></div>
+  </section>
+
+  <nav>
+    <button class="navBtn" id="prevBtn" aria-label="Previous">‹</button>
+    <div id="dots"></div>
+    <button class="navBtn" id="nextBtn" aria-label="Next">›</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+"use strict";
+var stage=document.getElementById('stage');
+function fit(){var s=Math.min(innerWidth,innerHeight)/480;stage.style.transform='translate(-50%,-50%) scale('+s+')';}
+addEventListener('resize',fit);fit();
+document.addEventListener('contextmenu',function(e){e.preventDefault();});
+
+/* ---- sensor state ---- */
+var S={ax:0,ay:0,az:9.8,gx:0,gy:0,gz:0,alpha:0,beta:0,gamma:0,mag:9.8,peak:9.8,
+  hasTilt:false,accelT:0,gyroT:0,orientT:0,orientRealT:0,tiltT:0,started:false,blocked:false,
+  motionCount:0,orientCount:0,hzM:0,hzO:0,
+  diag:{accel:{st:'off',err:''},gyro:{st:'off',err:''},orient:{st:'off',err:''}}};
+function fresh(t){return !!t&&(performance.now()-t<2000);}
+function errName(e){var err=e&&e.error?e.error:e;return err?(err.name||'Error'):'';}
+function shortErr(n){var s=String(n||'');if(s.length>12&&/Error$/.test(s))s=s.slice(0,-5);return s.slice(0,13);}
+function setDiag(k,st,err){S.diag[k].st=st;if(err!==undefined)S.diag[k].err=err;}
+
+function stamp(src){var n=performance.now();
+  if(src==='accel'){S.accelT=n;S.motionCount++;}
+  if(src==='gyro'){S.gyroT=n;}
+  if(src==='orient'){S.orientT=n;S.orientCount++;}}
+function deriveTilt(){ // pitch/roll from gravity — orientation gives yaw only on Charm
+  if(performance.now()-S.orientRealT<1000)return;
+  S.beta=Math.atan2(S.ay,Math.sqrt(S.ax*S.ax+S.az*S.az))*180/Math.PI;
+  S.gamma=Math.atan2(S.ax,Math.sqrt(S.ay*S.ay+S.az*S.az))*180/Math.PI;
+  S.hasTilt=true;S.tiltT=performance.now();S.orientCount++;}
+function noteAccel(x,y,z){if(x!=null)S.ax=x;if(y!=null)S.ay=y;if(z!=null)S.az=z;stamp('accel');deriveTilt();
+  var m=Math.sqrt(S.ax*S.ax+S.ay*S.ay+S.az*S.az);S.mag=m;if(m>S.peak)S.peak=m;detectShake(m);}
+function noteGyro(x,y,z){if(x!=null)S.gx=x;if(y!=null)S.gy=y;if(z!=null)S.gz=z;if(x!=null||y!=null||z!=null)stamp('gyro');}
+function noteOrient(a,b,g){
+  if(b!=null||g!=null)S.orientRealT=performance.now(); // yaw-only must NOT suppress derived tilt
+  if(a!=null)S.alpha=a;
+  if(b!=null){S.beta=b;S.hasTilt=true;S.tiltT=performance.now();}
+  if(g!=null){S.gamma=g;S.hasTilt=true;S.tiltT=performance.now();}
+  stamp('orient');}
+function pitch(){if(S.hasTilt&&fresh(S.tiltT))return S.beta;if(fresh(S.accelT))return Math.atan2(S.ay,Math.sqrt(S.ax*S.ax+S.az*S.az))*180/Math.PI;return 0;}
+function roll(){if(S.hasTilt&&fresh(S.tiltT))return S.gamma;if(fresh(S.accelT))return Math.atan2(S.ax,Math.sqrt(S.ay*S.ay+S.az*S.az))*180/Math.PI;return 0;}
+function fmt(n,d){return(n===null||n===undefined||isNaN(n))?'–':Number(n).toFixed(d);}
+
+/* drain early legacy buffer once per frame */
+var lastM=0,lastO=0;
+function drainEarly(){var buf=window.__early;if(!buf)return;
+  if(buf.motion&&buf.motion.t>lastM){lastM=buf.motion.t;var m=buf.motion;
+    if(m.ax!==null||m.ay!==null||m.az!==null)noteAccel(m.ax,m.ay,m.az);
+    if(m.ra!==null||m.rb!==null||m.rg!==null)noteGyro(m.rb,m.rg,m.ra);}
+  if(buf.orient&&buf.orient.t>lastO){lastO=buf.orient.t;noteOrient(buf.orient.a,buf.orient.b,buf.orient.g);}}
+
+/* ---- Generic Sensor API ---- */
+var objs=[],gen=0,lastStartT=0;
+function stopGeneric(){gen++;objs.forEach(function(o){try{o.stop();}catch(e){}});objs=[];S.started=false;}
+function sensorError(e){var err=e&&e.error?e.error:e;if(err&&(err.name==='NotAllowedError'||err.name==='SecurityError'))S.blocked=true;S.started=false;}
+function startGeneric(){
+  if(S.started)return; S.started=true; lastStartT=performance.now(); var g=++gen; var R2D=180/Math.PI;
+  try{ if(window.Accelerometer){setDiag('accel','starting','');var acc=new Accelerometer({frequency:60});objs.push(acc);
+    acc.addEventListener('activate',function(){if(g===gen)setDiag('accel','waiting');});
+    acc.addEventListener('reading',function(){setDiag('accel','live');noteAccel(acc.x,acc.y,acc.z);});
+    acc.addEventListener('error',function(e){if(g===gen){setDiag('accel','error',errName(e));sensorError(e);}});acc.start();
+  } else setDiag('accel','no API',''); }catch(e){setDiag('accel','error',errName(e));sensorError(e);}
+  try{ if(window.Gyroscope){setDiag('gyro','starting','');var gy=new Gyroscope({frequency:60});objs.push(gy);
+    gy.addEventListener('activate',function(){if(g===gen)setDiag('gyro','waiting');});
+    gy.addEventListener('reading',function(){setDiag('gyro','live');noteGyro(gy.x*R2D,gy.y*R2D,gy.z*R2D);});
+    gy.addEventListener('error',function(e){if(g===gen){setDiag('gyro','error',errName(e));sensorError(e);}});gy.start();
+  } else setDiag('gyro','no API',''); }catch(e){setDiag('gyro','error',errName(e));sensorError(e);}
+  try{ var OS=window.AbsoluteOrientationSensor||window.RelativeOrientationSensor;
+    if(OS){setDiag('orient','starting','');var os=new OS({frequency:60});objs.push(os);
+    os.addEventListener('activate',function(){if(g===gen)setDiag('orient','waiting');});
+    os.addEventListener('reading',function(){setDiag('orient','yaw only');var q=os.quaternion;if(!q)return;
+      var x=q[0],y=q[1],z=q[2],w=q[3];var yaw=Math.atan2(2*(w*z+x*y),1-2*(y*y+z*z))*R2D;if(yaw<0)yaw+=360;noteOrient(yaw,null,null);});
+    os.addEventListener('error',function(e){if(g===gen){setDiag('orient','error',errName(e));sensorError(e);}});os.start();
+  } else setDiag('orient','no API',''); }catch(e){setDiag('orient','error',errName(e));sensorError(e);}
+}
+function permissionsThenStart(force){
+  if(anyFresh())return;
+  if(!navigator.permissions||!navigator.permissions.query){if(force&&!S.started){stopGeneric();startGeneric();}return;}
+  Promise.all(['accelerometer','gyroscope','magnetometer'].map(function(n){
+    try{return Promise.resolve(navigator.permissions.query({name:n})).catch(function(){return null;});}catch(e){return Promise.resolve(null);}
+  })).then(function(){if(anyFresh()||document.hidden)return;if(force||!S.started){stopGeneric();startGeneric();}});
+}
+function tryPermission(){try{
+  if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(function(){});
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(function(){});
+}catch(e){}}
+function motionFresh(){return fresh(S.accelT)||fresh(S.gyroT);}
+function anyFresh(){return motionFresh()||(fresh(S.orientT)&&fresh(S.tiltT));}
+function kickSensors(force){
+  if(anyFresh())return; if(document.hidden)return;
+  var now=performance.now(); if(now-lastStartT<(force?700:3500))return;
+  if(S.blocked)S.blocked=false; stopGeneric(); startGeneric();
+}
+/* Start immediately, retry on lifecycle moments, watchdog in render loop */
+lastStartT=performance.now(); startGeneric();
+document.addEventListener('visibilitychange',function(){if(!document.hidden){permissionsThenStart(false);kickSensors(true);}});
+addEventListener('focus',function(){permissionsThenStart(false);kickSensors(true);});
+addEventListener('pageshow',function(){permissionsThenStart(true);kickSensors(true);});
+document.addEventListener('pointerdown',function(){if(!anyFresh()){tryPermission();kickSensors(true);}});
+
+/* Start Sensors button — its tap IS the first-touch unlock */
+var startBtn=document.getElementById('startBtn');
+startBtn.addEventListener('click',function(){
+  startBtn.innerHTML='⏳ Starting… <small>tilt the Charm</small>';
+  tryPermission(); permissionsThenStart(true); stopGeneric(); startGeneric(); lastStartT=performance.now();
+});
+
+/* ---- pages ---- */
+var pages=Array.prototype.slice.call(document.querySelectorAll('.page'));
+var dotsBox=document.getElementById('dots'),cur=0;
+pages.forEach(function(_,i){var d=document.createElement('button');d.className='dot';d.setAttribute('aria-label','Page '+(i+1));
+  d.addEventListener('click',function(){go(i);});dotsBox.appendChild(d);});
+var dots=dotsBox.children;
+function go(i){cur=(i+pages.length)%pages.length;
+  pages.forEach(function(p,j){p.classList.toggle('active',j===cur);});
+  for(var j=0;j<dots.length;j++)dots[j].classList.toggle('on',j===cur);
+  document.getElementById('pageTitle').textContent=pages[cur].getAttribute('data-title');
+  document.getElementById('kicker').textContent=pages[cur].getAttribute('data-kicker');
+  kickSensors(false);}
+document.getElementById('prevBtn').addEventListener('click',function(){go(cur-1);});
+document.getElementById('nextBtn').addEventListener('click',function(){go(cur+1);});
+go(0);
+
+/* ---- shake ---- */
+var shakeCount=0,lastShake=0,meter=0;
+function detectShake(m){var now=Date.now();if(m>26&&now-lastShake>450){lastShake=now;shakeCount++;meter=Math.min(100,meter+34);
+  document.getElementById('shakeCount').textContent=shakeCount;}}
+
+/* ---- battery ---- */
+var batt=null;
+if(navigator.getBattery)navigator.getBattery().then(function(b){batt=b;
+  var upd=function(){drawBatt();};b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);upd();}).catch(function(){});
+function drawBatt(){if(!batt)return;var pct=Math.round(batt.level*100);
+  document.getElementById('battPctV').textContent=pct+'%';
+  document.getElementById('battState').textContent=batt.charging?'charging':'battery';
+  var ring=document.getElementById('ringFg');ring.style.strokeDashoffset=String(371-371*batt.level);
+  ring.style.stroke=batt.level<0.2?'#ff6b6b':(batt.charging?'#f5b84c':'#3ddc97');
+  var secs=batt.charging?batt.chargingTime:batt.dischargingTime;
+  document.getElementById('battTime').textContent=(secs===Infinity||secs===null||isNaN(secs))?(batt.charging?'Filling up':'—'):Math.floor(secs/3600)+'h '+Math.round((secs%3600)/60)+'m';
+  document.getElementById('rawBatt').innerHTML='level <b>'+fmt(batt.level,2)+'</b> · charging <b>'+batt.charging+'</b>';}
+
+/* ---- touch pad ---- */
+var touchPad=document.getElementById('touchPad'),touchDots=document.getElementById('touchDots'),
+    touchHint=document.getElementById('touchHint'),touchCanvas=document.getElementById('touchCanvas'),tctx=touchCanvas.getContext('2d');
+var colors=['#3ddc97','#f5b84c','#ff6b6b','#56ccf2','#f28bb4','#c9a86a'];
+var touches={},seq=0,maxSimul=0;
+function sizeCanvas(){var w=touchPad.clientWidth,h=touchPad.clientHeight;if(w&&h&&(touchCanvas.width!==w||touchCanvas.height!==h)){touchCanvas.width=w;touchCanvas.height=h;}}
+function padPos(e){var r=touchPad.getBoundingClientRect();return{x:Math.max(0,Math.min(touchCanvas.width,(e.clientX-r.left)*(touchCanvas.width/r.width))),y:Math.max(0,Math.min(touchCanvas.height,(e.clientY-r.top)*(touchCanvas.height/r.height)))};}
+function refreshTouch(){var n=Object.keys(touches).length;document.getElementById('touchActive').textContent=n;document.getElementById('touchMax').textContent=maxSimul;touchHint.style.opacity=n?'0':'1';}
+touchPad.addEventListener('pointerdown',function(e){e.preventDefault();sizeCanvas();try{touchPad.setPointerCapture(e.pointerId);}catch(err){}
+  if(touches[e.pointerId])return;var pos=padPos(e);seq++;var color=colors[(seq-1)%colors.length];
+  var el=document.createElement('div');el.className='touchDot';el.style.background=color;el.style.left=pos.x+'px';el.style.top=pos.y+'px';el.textContent=seq;touchDots.appendChild(el);
+  touches[e.pointerId]={x:pos.x,y:pos.y,px:pos.x,py:pos.y,color:color,el:el};maxSimul=Math.max(maxSimul,Object.keys(touches).length);refreshTouch();});
+touchPad.addEventListener('pointermove',function(e){var t=touches[e.pointerId];if(!t)return;e.preventDefault();t.px=t.x;t.py=t.y;var pos=padPos(e);t.x=pos.x;t.y=pos.y;
+  t.el.style.left=pos.x+'px';t.el.style.top=pos.y+'px';tctx.strokeStyle=t.color;tctx.lineWidth=7;tctx.lineCap='round';tctx.beginPath();tctx.moveTo(t.px,t.py);tctx.lineTo(t.x,t.y);tctx.stroke();});
+function touchUp(e){var t=touches[e.pointerId];if(!t)return;var el=t.el;delete touches[e.pointerId];el.style.opacity='0';setTimeout(function(){el.remove();},250);refreshTouch();}
+touchPad.addEventListener('pointerup',touchUp);touchPad.addEventListener('pointercancel',touchUp);
+document.getElementById('touchStrip').addEventListener('click',function(){seq=0;maxSimul=Object.keys(touches).length;tctx.clearRect(0,0,touchCanvas.width,touchCanvas.height);refreshTouch();});
+refreshTouch();
+
+/* ---- render loop (rAF watchdog — timers are throttled in this WebView) ---- */
+var bubble=document.getElementById('bubble'),liveDot=document.getElementById('liveDot'),liveTxt=document.getElementById('liveTxt');
+var lastT=performance.now(),hzTimer=0,steady=0,lastDiag='';
+function render(now){
+  drainEarly();var dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  var p=pitch(),r=roll(),live=anyFresh();
+  liveDot.classList.toggle('on',live);stage.classList.toggle('sensors-live',live);
+  liveTxt.textContent=live?'sensors live':S.blocked?'retrying…':'starting…';
+  if(!live)kickSensors(false);
+  hzTimer+=dt;if(hzTimer>=1){S.hzM=S.motionCount;S.hzO=S.orientCount;S.motionCount=0;S.orientCount=0;hzTimer=0;S.peak=S.mag;
+    document.getElementById('hzMotion').textContent=S.hzM+' Hz';document.getElementById('hzOrient').textContent=S.hzO+' Hz';}
+  if(cur===0){
+    var bx=Math.max(-32,Math.min(32,r*1.6)),by=Math.max(-32,Math.min(32,p*1.6));
+    bubble.style.transform='translate(calc(-50% + '+bx+'px), calc(-50% + '+by+'px))';
+    document.getElementById('pitchV').textContent=Math.round(p)+'°';
+    document.getElementById('rollV').textContent=Math.round(r)+'°';
+    var centred=Math.abs(p)<4&&Math.abs(r)<4;steady=centred?steady+dt:0;
+    document.getElementById('steadyTxt').textContent=steady>3?'🎉 Rock steady '+steady.toFixed(1)+'s!':centred?'Steady '+steady.toFixed(1)+'s — hold it…':'Tilt to roll the bubble home';
+    document.getElementById('rawAccel').innerHTML='x <b>'+fmt(S.ax,1)+'</b> · y <b>'+fmt(S.ay,1)+'</b> · z <b>'+fmt(S.az,1)+'</b>';
+    var dg=S.diag,oSt=dg.orient.st;if(oSt!=='yaw only'&&S.hasTilt&&fresh(S.tiltT))oSt='derived';
+    var line='<span class="dcell">accel <b>'+dg.accel.st+'</b>'+(dg.accel.err?'<span style="color:#ff6b6b">'+shortErr(dg.accel.err)+'</span>':'')+'</span>'
+      +'<span class="dcell">gyro <b>'+dg.gyro.st+'</b>'+(dg.gyro.err?'<span style="color:#ff6b6b">'+shortErr(dg.gyro.err)+'</span>':'')+'</span>'
+      +'<span class="dcell">tilt <b>'+oSt+'</b>'+(dg.orient.err?'<span style="color:#ff6b6b">'+shortErr(dg.orient.err)+'</span>':'')+'</span>';
+    if(line!==lastDiag){lastDiag=line;document.getElementById('diagLine').innerHTML=line;}
+  }
+  if(cur===1){
+    document.getElementById('spinV').textContent=Math.round(Math.abs(S.gz));
+    document.getElementById('headingV').textContent=Math.round(S.alpha)+'°';
+    document.getElementById('magV').textContent=fmt(S.mag,1);
+    document.getElementById('peakV').textContent=fmt(S.peak,1);
+    meter=Math.max(0,meter-dt*14);document.getElementById('meterFill').style.width=meter+'%';
+    document.getElementById('rawGyro').innerHTML='α <b>'+fmt(S.gz,0)+'</b> · β <b>'+fmt(S.gx,0)+'</b> · γ <b>'+fmt(S.gy,0)+'</b>';
+  }
+  if(cur===2){sizeCanvas();tctx.save();tctx.globalCompositeOperation='destination-out';tctx.fillStyle='rgba(0,0,0,0.045)';tctx.fillRect(0,0,touchCanvas.width,touchCanvas.height);tctx.restore();}
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

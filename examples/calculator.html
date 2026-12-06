@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="icon" href="data:,">
+<title>Calculator — Muse Charm Example</title>
+<!--
+  Muse Charm Example: Calculator (clean modern design)
+  - 480x480 stage, 48px safe box, camera zone kept clear
+  - No frame, no notch drawing needed — just keep the top centre empty
+  - Tap targets >=48px, type floors: labels 13 / body 17 / values 28 / hero 48
+  - Open this file in a browser, or load it as a Muse Space, to try it.
+  - On desktop, keyboard works too. On the Charm, touch only.
+-->
+<style>
+  :root{
+    --bg:#0b0e14; --surface:#151a24; --surface2:#1e2533;
+    --ink:#f2f4f8; --dim:#8b95a7; --accent:#5b8cff; --accent-ink:#fff;
+    --danger:#ff6b6b; --ok:#3ddc97;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;
+    user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+  #stage{position:fixed;left:50%;top:50%;width:480px;height:480px;overflow:hidden;background:var(--bg)}
+  button{font-family:inherit;cursor:pointer;border:0;color:var(--ink)}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* Content lives inside the 48px safe box: x 48-432, y 48-432.
+     Top padding clears the camera zone (y 0-64, x 160-320). */
+  #pad{position:absolute;left:48px;right:48px;top:64px;bottom:48px;display:flex;flex-direction:column;gap:10px}
+  #title{font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;min-height:20px}
+  #title b{color:var(--accent);font-weight:800}
+
+  #display{background:var(--surface);border:1px solid #262f42;border-radius:20px;
+    padding:10px 16px 12px;min-height:96px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+  #expr{font-size:17px;font-weight:600;color:var(--dim);text-align:right;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #value{font-size:48px;font-weight:800;text-align:right;line-height:1.05;white-space:nowrap;overflow:hidden}
+  #value.small{font-size:36px} #value.xsmall{font-size:28px}
+
+  #keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);gap:8px}
+  .key{border-radius:16px;min-height:48px;min-width:48px;font-size:28px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;background:var(--surface2);
+    transition:transform .07s, filter .07s}
+  .key.pressed{transform:scale(.94);filter:brightness(1.3)}
+  .key.fn{background:#232b3d;color:var(--dim);font-size:22px}
+  .key.op{background:#24365e;color:#bcd2ff}
+  .key.op.active{background:var(--accent);color:var(--accent-ink)}
+  .key.clear{background:#3a2328;color:var(--danger)}
+  .key.eq{background:var(--accent);color:var(--accent-ink);font-size:32px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="pad">
+    <div id="title"><span>Calculator</span><span><b>Muse Charm</b> · Example</span></div>
+    <div id="display" role="status" aria-live="polite">
+      <div id="expr" class="num"></div>
+      <div id="value" class="num">0</div>
+    </div>
+    <div id="keys">
+      <button class="key clear" data-act="clear" aria-label="Clear">C</button>
+      <button class="key fn" data-act="back" aria-label="Backspace">⌫</button>
+      <button class="key fn" data-act="percent" aria-label="Percent">%</button>
+      <button class="key op" data-op="/" aria-label="Divide">÷</button>
+
+      <button class="key" data-digit="7">7</button>
+      <button class="key" data-digit="8">8</button>
+      <button class="key" data-digit="9">9</button>
+      <button class="key op" data-op="*" aria-label="Multiply">×</button>
+
+      <button class="key" data-digit="4">4</button>
+      <button class="key" data-digit="5">5</button>
+      <button class="key" data-digit="6">6</button>
+      <button class="key op" data-op="-" aria-label="Subtract">−</button>
+
+      <button class="key" data-digit="1">1</button>
+      <button class="key" data-digit="2">2</button>
+      <button class="key" data-digit="3">3</button>
+      <button class="key op" data-op="+" aria-label="Add">+</button>
+
+      <button class="key fn" data-act="sign" aria-label="Toggle sign">±</button>
+      <button class="key" data-digit="0">0</button>
+      <button class="key fn" data-act="dot" aria-label="Decimal point">.</button>
+      <button class="key eq" data-act="equals" aria-label="Equals">=</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var stage=document.getElementById('stage');
+  function fit(){var s=Math.min(innerWidth,innerHeight)/480;stage.style.transform='translate(-50%,-50%) scale('+s+')';}
+  addEventListener('resize',fit);fit();
+  document.addEventListener('contextmenu',function(e){e.preventDefault();});
+
+  var valueEl=document.getElementById('value'), exprEl=document.getElementById('expr');
+  var SYM={'+':'+','-':'−','*':'×','/':'÷'};
+  var cur='0', prev=null, op=null, waiting=false, error=false, lastOp=null, lastOperand=null, lastExpr='';
+
+  function fmt(s){
+    if(s==='Error')return s;
+    var neg=s.charAt(0)==='-'; if(neg)s=s.slice(1);
+    var p=s.split('.'); p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    return (neg?'-':'')+p.join('.');
+  }
+  function render(){
+    var txt=fmt(cur); valueEl.textContent=txt;
+    var len=txt.replace(/,/g,'').length;
+    valueEl.className='num'+(len<=8?'':len<=11?' small':' xsmall');
+    exprEl.textContent = error?'Cannot divide by zero'
+      : (prev!==null&&op)? fmt(String(prev))+' '+SYM[op]+' '+(waiting?'':fmt(cur))
+      : lastExpr;
+    document.querySelectorAll('.key.op').forEach(function(b){
+      b.classList.toggle('active', !!op && b.getAttribute('data-op')===op && waiting);
+    });
+  }
+  function clean(n){
+    if(!isFinite(n))return null;
+    var r=parseFloat(n.toPrecision(10));
+    if(r!==0&&(Math.abs(r)>=1e12||Math.abs(r)<1e-9))return r.toExponential(5).replace('e',' E ');
+    return String(r);
+  }
+  function calc(a,b,o){return o==='+'?a+b:o==='-'?a-b:o==='*'?a*b:(b===0?null:a/b);}
+  function setError(){error=true;cur='Error';prev=null;op=null;waiting=true;render();}
+  function inputDigit(d){
+    if(error){error=false;cur='0';lastExpr='';}
+    if(waiting){cur=d;waiting=false;}
+    else if(cur.replace(/[-.]/g,'').length>=12)return;
+    else cur=(cur==='0')?d:(cur==='-0'?'-'+d:cur+d);
+    render();
+  }
+  function inputDot(){
+    if(error){error=false;cur='0';lastExpr='';}
+    if(waiting){cur='0.';waiting=false;} else if(cur.indexOf('.')===-1)cur+='.';
+    render();
+  }
+  function setOp(next){
+    if(error)return; var val=parseFloat(cur);
+    if(prev!==null&&op&&!waiting){
+      var r=calc(prev,val,op); if(r===null)return setError();
+      var c=clean(r); if(c===null)return setError(); cur=c; prev=r;
+    } else prev=val;
+    op=next; waiting=true; lastExpr=''; render();
+  }
+  function equals(){
+    if(error)return;
+    if(prev!==null&&op){
+      var val=parseFloat(cur), r=calc(prev,val,op); if(r===null)return setError();
+      var c=clean(r); if(c===null)return setError();
+      lastExpr=fmt(String(prev))+' '+SYM[op]+' '+fmt(cur)+' ='; lastOp=op; lastOperand=val;
+      cur=c; prev=null; op=null; waiting=true; render();
+    } else if(lastOp!==null&&waiting){
+      var cv=parseFloat(cur), r2=calc(cv,lastOperand,lastOp); if(r2===null)return setError();
+      var c2=clean(r2); if(c2===null)return setError();
+      lastExpr=fmt(cur)+' '+SYM[lastOp]+' '+fmt(String(lastOperand))+' ='; cur=c2; render();
+    }
+  }
+  function doAction(act){
+    if(act==='clear'){cur='0';prev=null;op=null;waiting=false;error=false;lastOp=null;lastOperand=null;lastExpr='';render();}
+    else if(act==='back'){if(error||waiting)return;cur=cur.length>1?cur.slice(0,-1):'0';if(cur==='-'||cur==='')cur='0';render();}
+    else if(act==='percent'){if(error)return;var p=clean(parseFloat(cur)/100);if(p!==null)cur=p;render();}
+    else if(act==='sign'){if(error)return;if(cur!=='0')cur=cur.charAt(0)==='-'?cur.slice(1):'-'+cur;render();}
+    else if(act==='dot')inputDot();
+    else if(act==='equals')equals();
+  }
+  document.querySelectorAll('.key').forEach(function(btn){
+    btn.addEventListener('pointerdown',function(e){e.preventDefault();btn.classList.add('pressed');
+      if(btn.hasAttribute('data-digit'))inputDigit(btn.getAttribute('data-digit'));
+      else if(btn.hasAttribute('data-op'))setOp(btn.getAttribute('data-op'));
+      else doAction(btn.getAttribute('data-act'));});
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){btn.addEventListener(ev,function(){btn.classList.remove('pressed');});});
+  });
+  document.addEventListener('keydown',function(e){
+    if(/^[0-9]$/.test(e.key))inputDigit(e.key);
+    else if(e.key==='.')inputDot();
+    else if(['+','-','*','/'].includes(e.key))setOp(e.key);
+    else if(e.key==='Enter'||e.key==='=')equals();
+    else if(e.key==='Backspace')doAction('back');
+    else if(e.key==='Escape')doAction('clear');
+    else if(e.key==='%')doAction('percent');
+  });
+  render();
+})();
+</script>
+</body>
+</html>

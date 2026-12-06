@@ -1,0 +1,281 @@
+# Muse Charm — Full-Screen App Design Guide
+
+> Give this file to any agent building a full-screen app ("Space") for the Muse Charm.
+> Every number here was measured on the real device. Last updated Dec 6, 2026 with sensor findings from the Charm Sensor Playground.
+
+## 1. Display at a glance
+
+| | |
+|---|---|
+| Panel | 2" AMOLED, **466×466 physical px**, ~330 ppi |
+| Viewport | **480×480 CSS px**, square (1 CSS px ≈ 0.97 device px) |
+| Runtime | Android 16 WebView (UA contains `Muse Charm`) |
+| Shape | Squircle — corners round off at a **144px radius** |
+| Camera | Cutout top-center — treat **150px wide × 58px deep** as covered |
+| Colours | True black `#000` is free (pixels off). Panel shifts warm browns pinker, greens more teal. Avoid large pure-white areas. |
+| Rating | IP54 splash-resistant — not waterproof |
+
+**Do not confuse with the Muse Gadget:** that screen is 368×448. The Charm is 480×480.
+
+## 2. Page setup — copy this exactly
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="icon" href="data:,">
+```
+```css
+html,body{margin:0;height:100%;background:#000;overflow:hidden;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent}
+#stage{position:fixed;left:50%;top:50%;width:480px;height:480px;overflow:hidden}
+```
+```js
+const stage = document.getElementById('stage');
+function fit(){ const s = Math.min(innerWidth, innerHeight) / 480;
+  stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize', fit); fit();
+document.addEventListener('contextmenu', e => e.preventDefault());
+```
+
+Why:
+- `width=device-width` already resolves to 480 on the Charm. Don't hard-code `width=480`.
+- Fixed, translate-centred stage is reliable in this WebView. Flex/grid centring is not.
+- `data:` favicon stops a failing favicon request on cellular.
+- Don't round the stage's own corners — hardware clips them. Let backgrounds run edge-to-edge.
+
+## 3. Safe zones
+
+```
+        0        160   320       480
+   0    ┌──────────[ camera ]──────┐   <- y 0-64: keep x 160-320 clear
+        │  ╭──────────────────╮    │
+  48    │  │  SAFE BOX        │    │   <- inset 48px on every side
+        │  │  x 48-432        │    │      x 48-432, y 48-432
+ 144    ├──┤  y 48-432        ├──┤   <- y 144-336: full-width OK
+        │  │                  │    │      (sides are straight here)
+ 336    ├──┤                  ├──┤
+        │  │                  │    │
+ 432    │  ╰──────────────────╯    │
+ 480    └──────────────────────────┘
+```
+
+- **Readable / tappable content:** inside **48px inset** — x 48–432, y 48–432.
+- **Camera zone:** keep **x 160–320, y 0–64** clear of anything that matters.
+- **Full-width elements:** only between **y 144–336**, where sides are straight.
+- **Exact corner inset** for a row `d` px from top/bottom: `inset = 144 − √(144² − (144 − d)²)`
+
+  | d | 20 | 40 | 60 | 80 | 100 | ≥144 |
+  |---|---|---|---|---|---|---|
+  | min side inset | 71 | 44 | 27 | 15 | 7 | 0 |
+
+- Rounded cards near top/bottom need ~54px side insets so their own corners clear the curve.
+- **Test before shipping:** add `#stage{clip-path:inset(0 round 144px)}`, screenshot it. Anything cut there will be cut on device.
+
+### Frames shrink the safe area
+
+If you draw a border/frame following the screen edge:
+- Inner corner radius = `144 − frame width`.
+- Content must clear the frame's *inner* curve, not the screen's.
+- Check every corner element: `distance(element corner-centre, curve centre) + element radius ≤ inner radius − 8`
+  Curve centres: (144,144), (336,144), (144,336), (336,336). Inner radius = `144 − frame − border`.
+- Worked example: 12px frame + 4px border → inner radius 128 → a 4-column keypad fits at x 66–414, y 52–428.
+
+## 4. Camera notch
+
+The camera is real hardware. **Never draw a fake lens or camera dot.**
+
+With a frame, the frame dips around the camera as one smooth bell curve:
+- **150px wide**, bottoms **46px below** the frame's inner line. Shoulders curve in. No rectangle, no box corners.
+- Fill with the frame's own texture via a full-size 480×480 layer clipped with `clip-path: path()`.
+- If the frame has a border, draw it along the same curve as an SVG stroke.
+
+Reference path, with `y = frame + 2`, `d = y + depth`, `a = 240 − width/2`, `b = 240 + width/2`, `k = width × 0.22`:
+
+```
+fill:   M a 0  L a y  C a+k y, a+.9k d, 240 d  C b−.9k d, b−k y, b y  L b 0 Z
+stroke: M a−20 y  L a y  (same two curves)  L b+20 y
+```
+
+Without a frame, just keep the camera zone empty.
+
+## 5. Type, colour, touch
+
+**Type — one family, `tabular-nums` on updating numbers:**
+| Text | Minimum |
+|---|---|
+| Labels | 13px |
+| Body / status | 17px |
+| Values | 28px |
+| Hero numbers | 48px+ |
+
+Never go smaller — cut words instead. Text only on flat backgrounds, ≥4.5:1 contrast. Status lines: one line, ≤~30 chars.
+
+**Touch — touch only, no hover/keyboard:**
+- Tap targets **≥48px**.
+- Single tap and long-press (~650ms) are reliable. **Double/triple-taps are NOT reliable — never use them.**
+- Use Pointer Events (`pointerdown/up/cancel`), block `contextmenu`.
+- Hidden settings: single tap on title, or long-press. Never multi-tap.
+
+**Performance:**
+- CSS transform/opacity animation at 30–60 fps. Pause idle animation.
+- SVG/CSS shapes stay sharp. Bitmaps at 2×.
+- Network never blocks UI — show progress + error with retry.
+- `localStorage` in try/catch, small per-device settings only. Defaults live in code.
+
+## 6. Sensors — what exists and how to use them
+
+### Available sensors
+
+| Sensor | API | What you get | Notes |
+|---|---|---|---|
+| Accelerometer | `new Accelerometer({frequency:60})` | x, y, z in m/s² incl. gravity | Primary tilt + shake source |
+| Gyroscope | `new Gyroscope({frequency:60})` | x, y, z in rad/s → ×180/π for °/s | Spin / rotation |
+| Orientation | `AbsoluteOrientationSensor` / `RelativeOrientationSensor` | quaternion | **On the Charm it streams yaw (compass) only** — beta/gamma are effectively absent. Derive pitch/roll from accelerometer (below). |
+| Battery | `navigator.getBattery()` | level, charging, chargingTime, dischargingTime | No start/permission needed |
+| Touch | Pointer Events on elements | multi-touch points, pointerType | Reliable. Also listen to raw Touch Events as fallback |
+| Audio | `AudioContext` | oscillator / analyser | Must be created/resumed after a user gesture |
+| Legacy | `devicemotion` / `deviceorientation` events | accel + rotationRate | Present but unreliable as sole source — register early listeners in `<head>` if you use them as a backup |
+
+There is **no** ambient light, proximity, or magnetometer-as-compass-heading you should depend on beyond the orientation yaw.
+
+### ⚠️ The #1 sensor lesson: nothing flows until the first touch
+
+**Confirmed on device Dec 6, 2026:** the Charm WebView delivers **zero sensor readings until the user touches the screen once**. This is a platform user-activation gate, not a bug in your code.
+
+Symptoms:
+- All sensors report state `waiting` — **no error** (`NotAllowedError`, etc. never fires).
+- Starts appear to succeed, diagnostics show no failure, values just sit at defaults.
+- The instant the user taps anywhere, readings start flowing at full rate.
+
+Every in-page workaround was tried and fails against this gate: early `<head>` listeners, restarts, focus requests, permissions-query-then-start, lifecycle kicks on `pageshow`/`focus`/`visibilitychange`. They are still worth including for robustness, but none removes the gate.
+
+**Required pattern — the Start Sensors button:**
+
+```html
+<button id="startBtn">▶ Start Sensors <small>tap to wake</small></button>
+```
+```css
+/* Big, at the top, inside the safe zone, ≥48px tall.
+   Visible ONLY while readings aren't flowing. */
+#startBtn{position:absolute;left:48px;right:48px;top:92px;height:52px;z-index:30;
+  border-radius:16px;font-size:20px;font-weight:900}
+#stage.sensors-live #startBtn{opacity:0;visibility:hidden;pointer-events:none}
+#stage:not(.sensors-live) #pageTitle{opacity:0} /* title takes the same slot once live */
+```
+```js
+startBtn.addEventListener('click', () => {
+  // The tap itself IS the unlock. Also do a real re-kick:
+  tryPermission();          // DeviceMotionEvent.requestPermission where gated
+  stopSensors(); startSensors();
+  ensureAudio();            // AudioContext unlocks on the same gesture
+});
+```
+
+Rules:
+1. Show it on **every page/view** while sensors aren't live, at the top in the safe zone.
+2. Its job is mostly to *be* the deliberate first touch — be honest in comments about that.
+3. Hide it the moment readings are **fresh** (see liveness below), and reveal the real title/content in its place.
+4. Never claim "sensors live" from a single reading. See liveness.
+
+This pattern was confirmed working great by the device owner on Dec 6, 2026. Reuse it in every sensor app.
+
+### Starting sensors correctly
+
+```js
+let accel, gyro, orient;
+function startSensors(){
+  if (window.Accelerometer){
+    accel = new Accelerometer({frequency:60});
+    accel.addEventListener('reading', () => noteAccel(accel.x, accel.y, accel.z));
+    accel.addEventListener('error', e => { /* e.error.name tells you why */ });
+    accel.start();
+  }
+  if (window.Gyroscope){
+    gyro = new Gyroscope({frequency:60});
+    gyro.addEventListener('reading', () => {
+      const R2D = 180/Math.PI;
+      noteGyro(gyro.x*R2D, gyro.y*R2D, gyro.z*R2D);
+    });
+    gyro.start();
+  }
+  const OS = window.AbsoluteOrientationSensor || window.RelativeOrientationSensor;
+  if (OS){
+    orient = new OS({frequency:60});
+    orient.addEventListener('reading', () => { /* quaternion → yaw only on Charm */ });
+    orient.start();
+  }
+}
+```
+
+Also try a **permissions-query-then-start** sequence for robustness:
+```js
+// Query first, start inside the promise continuation — helps on some WebViews
+Promise.all(['accelerometer','gyroscope','magnetometer'].map(n =>
+  navigator.permissions?.query({name:n}).catch(()=>null)
+)).then(() => startSensors());
+```
+
+### Liveness is freshness, not a latch
+
+A sensor set started before the WebView has focus may deliver one or two readings then stall. Latching `live = true` on the first reading leaves the UI saying "live" with frozen values — this was a real bug.
+
+```js
+const fresh = t => !!t && (performance.now() - t < 2000);
+let accelT = 0;
+function noteAccel(x,y,z){ accelT = performance.now(); /* ... */ }
+const isLive = () => fresh(accelT); // check every frame
+// Watchdog: if not fresh for >3.5s and page is visible, stop + restart with fresh objects.
+// Drive the watchdog from requestAnimationFrame, not setInterval —
+// timers are throttled in this WebView, rAF is not while the page paints.
+```
+
+### Deriving pitch & roll (do this, not orientation beta/gamma)
+
+```js
+// From the accelerometer gravity vector — smooth in both axes:
+pitch = Math.atan2(ay, Math.sqrt(ax*ax + az*az)) * 180/Math.PI;
+roll  = Math.atan2(ax, Math.sqrt(ay*ay + az*az)) * 180/Math.PI;
+```
+**Never use `roll = atan2(ax, az)`** — it snaps between ±90° whenever `az` crosses zero, which is the normal upright case. The bubble/theremin will jump edge-to-edge. The magnitude form above is the fix, and one shared `roll()` should feed every page that needs it.
+
+Yaw-only orientation readings must **not** suppress derived tilt. Only a reading that actually carries beta/gamma may override the derivation, and only briefly (~1s).
+
+### Shake detection
+
+```js
+const mag = Math.sqrt(ax*ax + ay*ay + az*az); // ~9.8 at rest
+if (mag > 26 && Date.now() - lastShake > 450) { /* a shake */ }
+```
+
+### Battery
+
+```js
+const b = await navigator.getBattery();
+b.level; b.charging; b.chargingTime; b.dischargingTime; // seconds, may be Infinity
+b.addEventListener('levelchange', update); b.addEventListener('chargingchange', update);
+```
+
+### Diagnostics worth shipping in dev builds
+
+Show each sensor's state + abbreviated error name only (full messages wrap and clip the small screen):
+`accel: live / waiting / NotReadable` etc. Keep it to error *names*, in small fixed columns inside the safe zone. This is how the first-touch gate was identified: all three said `waiting` with no error.
+
+## 7. Fit panel (optional, only if asked)
+
+For edge-hugging graphics, a hidden panel can adjust `--corner` (144), frame width, notch width (150) and depth with ± buttons (≥48px), saved to `localStorage`, opened by single tap on the title. Once a fit is confirmed on device, bake the values into code defaults. **Do not add a fit panel, FIT button, or title-tap handler unless the project asks for one** — several shipped apps have locked geometry with the panel deliberately removed.
+
+## 8. Pre-ship checklist
+
+- [ ] 480×480 stage, fixed + translate-centred, `width=device-width`
+- [ ] All content inside 48px safe box (or frame-adjusted safe area)
+- [ ] Camera zone x 160–320, y 0–64 clear; no fake lens drawn
+- [ ] Type floors met (13 / 17 / 28 / 48px); tap targets ≥48px
+- [ ] Single tap / long-press only; no double-tap anywhere
+- [ ] Corner-clipped preview (`clip-path:inset(0 round 144px)`) screenshotted and clean
+- [ ] If sensors used: Start Sensors button present on every view, hides on fresh readings, pitch/roll derived from accelerometer
+- [ ] Tested on the real device for colour shift and fit — laptop preview is not proof
+
+## 9. Example apps in this repo
+
+- `examples/calculator.html` — clean modern calculator. No sensors. Shows safe box, keypad sizing, tabular numbers, frame-free layout.
+- `examples/sensor-demo.html` — 4-page sensor demo (Tilt, Gyro/Shake, Touch, Battery). Shows the Start Sensors pattern, Generic Sensor API at 60Hz, derived pitch/roll, and freshness-based liveness.

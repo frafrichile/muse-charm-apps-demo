@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480" role="img" aria-label="Muse Charm safe zones diagram">
+  <defs>
+    <clipPath id="screen"><rect x="0" y="0" width="480" height="480" rx="144" ry="144"/></clipPath>
+  </defs>
+  <rect width="480" height="480" fill="#111"/>
+  <g clip-path="url(#screen)">
+    <rect width="480" height="480" fill="#0b0e14"/>
+    <!-- full-width band y144-336 -->
+    <rect x="0" y="144" width="480" height="192" fill="#5b8cff" opacity="0.12"/>
+    <!-- safe box -->
+    <rect x="48" y="48" width="384" height="384" rx="18" fill="none" stroke="#3ddc97" stroke-width="3" stroke-dasharray="10 6"/>
+    <rect x="48" y="48" width="384" height="384" rx="18" fill="#3ddc97" opacity="0.07"/>
+    <!-- camera zone -->
+    <rect x="160" y="0" width="160" height="64" fill="#ff6b6b" opacity="0.35"/>
+    <rect x="165" y="6" width="150" height="52" rx="26" fill="#000"/>
+    <circle cx="240" cy="26" r="10" fill="#222" stroke="#444"/>
+    <!-- corner guides -->
+    <circle cx="144" cy="144" r="4" fill="#f5b84c"/>
+    <circle cx="336" cy="144" r="4" fill="#f5b84c"/>
+    <circle cx="144" cy="336" r="4" fill="#f5b84c"/>
+    <circle cx="336" cy="336" r="4" fill="#f5b84c"/>
+  </g>
+  <rect x="0.5" y="0.5" width="479" height="479" rx="144" fill="none" stroke="#555" stroke-width="2"/>
+  <g font-family="system-ui,sans-serif" fill="#f2f4f8">
+    <text x="240" y="110" text-anchor="middle" font-size="15" font-weight="700" fill="#ff9a9a">CAMERA ZONE — keep clear</text>
+    <text x="240" y="130" text-anchor="middle" font-size="12" fill="#ffb3b3">x 160–320 · y 0–64</text>
+    <text x="240" y="225" text-anchor="middle" font-size="20" font-weight="800" fill="#3ddc97">SAFE BOX</text>
+    <text x="240" y="250" text-anchor="middle" font-size="14">x 48–432 · y 48–432</text>
+    <text x="240" y="272" text-anchor="middle" font-size="12" fill="#8b95a7">all readable / tappable content in here</text>
+    <text x="240" y="322" text-anchor="middle" font-size="12" fill="#8fb4ff">full-width only in y 144–336</text>
+    <text x="240" y="462" text-anchor="middle" font-size="12" fill="#8b95a7">480 × 480 CSS px · corners r=144</text>
+  </g>
+</svg>
