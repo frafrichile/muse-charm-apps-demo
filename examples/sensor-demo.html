@@ -90,8 +90,12 @@
   #steadyTxt{font-size:17px;font-weight:700;color:var(--green);text-align:center;margin-top:6px}
 
   #pinwheel{width:148px;height:148px;flex:none}
-  #pinwheel svg{width:100%;height:100%;display:block}
-  #spinWheel{transform-origin:50% 50%}
+  /* Rotate the whole <svg> element, NOT the inner <g>: the Charm WebView
+     applies CSS transform-origin to SVG attribute transforms too, which
+     shifted the rotation axis off-centre and made the wheel orbit/wobble
+     instead of staying on its centre point. An HTML-box rotation with
+     transform-origin 50% 50% is exactly the box centre, every time. */
+  #pinwheel svg{width:100%;height:100%;display:block;transform-origin:50% 50%}
   #shakeCount{font-size:44px;font-weight:800;text-align:center;line-height:1;color:var(--amber)}
   #meterOuter{height:20px;border-radius:999px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-top:6px}
   #meterFill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width .12s}
@@ -158,7 +162,7 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
 
   <section class="page" data-title="Spin Wheel" data-kicker="Spin">
     <div class="rowSplit">
-      <div id="pinwheel"><svg viewBox="0 0 100 100" aria-hidden="true"><g id="spinWheel">
+      <div id="pinwheel"><svg id="pinSvg" viewBox="0 0 100 100" aria-hidden="true"><g id="spinWheel">
         <path d="M50 50 L50 6 A44 44 0 0 1 88 28 Z" fill="#f5b84c"/>
         <path d="M50 50 L88 28 A44 44 0 0 1 88 72 Z" fill="#56ccf2"/>
         <path d="M50 50 L88 72 A44 44 0 0 1 50 94 Z" fill="#3ddc97"/>
@@ -415,7 +419,7 @@ function render(now){
   // Spin page: integrate gyro z into the pinwheel angle (accumulates on any page)
   if(fresh(S.gyroT)){ spinAngle+=S.gz*dt; spinTotal+=S.gz*dt; }
   if(cur===1){
-    document.getElementById('spinWheel').setAttribute('transform','rotate('+spinAngle.toFixed(1)+' 50 50)');
+    document.getElementById('pinSvg').style.transform='rotate('+spinAngle.toFixed(1)+'deg)';
     document.getElementById('spinRateV').textContent=Math.round(Math.abs(S.gz));
     document.getElementById('spinTurnsV').textContent=(Math.abs(spinTotal)/360).toFixed(1);
     document.getElementById('spinDirV').textContent=S.gz>8?'CW ↻':(S.gz<-8?'CCW ↺':'—');
