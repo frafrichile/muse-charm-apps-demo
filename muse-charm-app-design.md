@@ -158,6 +158,9 @@ Never go smaller — cut words instead. Text only on flat backgrounds, ≥4.5:1 
 
 There is **no** ambient light, proximity, or magnetometer-as-compass-heading you should depend on beyond the orientation yaw.
 
+
+> **Compass / magnetometer — confirmed NOT available on the Charm (Dec 6, 2026):** a compass app that worked on a phone delivered no magnetic heading on the Charm — Magnetometer, absolute orientation, and legacy compass events gave no north-referenced heading, while accelerometer/gyroscope worked fine. The orientation yaw is not magnetic north. **Do not build compass apps for the Charm, and do not promise heading.** If an app needs direction, it can only show relative rotation from the gyroscope.
+
 ### ⚠️ The #1 sensor lesson: nothing flows until the first touch
 
 **Confirmed on device Dec 6, 2026:** the Charm WebView delivers **zero sensor readings until the user touches the screen once**. This is a platform user-activation gate, not a bug in your code.
