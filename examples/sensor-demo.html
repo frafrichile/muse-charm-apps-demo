@@ -92,14 +92,6 @@
   #pinwheel{width:148px;height:148px;flex:none}
   #pinwheel svg{width:100%;height:100%;display:block}
   #spinWheel{transform-origin:50% 50%}
-  /* Spin page — pinwheel driven by gyroscope z, plus drag-to-spin. */
-  #pinBox{position:relative;width:150px;height:150px;flex:none;margin:2px auto 0}
-  #pinwheel{position:absolute;inset:0;border-radius:50%;cursor:grab;touch-action:none;
-    background:conic-gradient(from 0deg,#f5b84c 0 90deg,#3ddc97 90deg 180deg,#56ccf2 180deg 270deg,#ff6b6b 270deg 360deg);
-    border:3px solid #2c3a55;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-  #pinwheel:active{cursor:grabbing}
-  #pinMark{position:absolute;left:50%;top:8px;width:16px;height:16px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 0 0 3px rgba(0,0,0,.25)}
-  #pinCap{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8e2,var(--amber) 55%,#c07f16);transform:translate(-50%,-50%);border:3px solid #2c3a55}
   #shakeCount{font-size:44px;font-weight:800;text-align:center;line-height:1;color:var(--amber)}
   #meterOuter{height:20px;border-radius:999px;background:var(--surface);border:1px solid var(--border);overflow:hidden;margin-top:6px}
   #meterFill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width .12s}
@@ -186,16 +178,6 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
   </section>
 
 
-  <section class="page" data-title="Spin" data-kicker="Spin">
-    <div id="pinBox"><div id="pinwheel"><div id="pinMark"></div><div id="pinCap"></div></div></div>
-    <div class="rowSplit" style="margin-top:10px">
-      <div class="stat"><div class="v num" id="spinRateV">0</div><div class="l">Spin °/s</div></div>
-      <div class="stat"><div class="v num" id="spinTurnsV">0.0</div><div class="l">Turns</div></div>
-    </div>
-    <div class="hint" id="spinDirV" style="margin-top:8px">Spin the Charm like a top — or drag the wheel!</div>
-    <div class="raw"><div class="rlab">Gyroscope z · °/s</div>
-      <div class="rvals num" id="rawSpin">z <b>–</b></div></div>
-  </section>
 
   <section class="page" data-title="Motion Lab" data-kicker="Gyro + Shake">
     <div class="rowSplit">
@@ -404,18 +386,6 @@ function touchUp(e){var t=touches[e.pointerId];if(!t)return;var el=t.el;delete t
 touchPad.addEventListener('pointerup',touchUp);touchPad.addEventListener('pointercancel',touchUp);
 document.getElementById('touchStrip').addEventListener('click',function(){seq=0;maxSimul=Object.keys(touches).length;tctx.clearRect(0,0,touchCanvas.width,touchCanvas.height);refreshTouch();});
 refreshTouch();
-
-/* ---- spin page: pinwheel follows gyro z, plus drag-to-spin ---- */
-var spinAngle=0,spinVel=0,spinDrag=null;
-var pinwheel=document.getElementById('pinwheel');
-function pinAngle(e){var r=pinwheel.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI;}
-pinwheel.addEventListener('pointerdown',function(e){e.preventDefault();try{pinwheel.setPointerCapture(e.pointerId);}catch(err){}
-  spinDrag={a:pinAngle(e),t:performance.now(),vel:0};});
-pinwheel.addEventListener('pointermove',function(e){if(!spinDrag)return;var a=pinAngle(e),now=performance.now();
-  var d=a-spinDrag.a;if(d>180)d-=360;if(d<-180)d+=360;spinAngle+=d;
-  var dt=Math.max(1,now-spinDrag.t)/1000;spinDrag.vel=spinDrag.vel*0.7+(d/dt)*0.3;spinDrag.a=a;spinDrag.t=now;});
-function pinEnd(){if(!spinDrag)return;spinVel=spinDrag.vel;spinDrag=null;}
-pinwheel.addEventListener('pointerup',pinEnd);pinwheel.addEventListener('pointercancel',pinEnd);
 
 /* ---- render loop (rAF watchdog — timers are throttled in this WebView) ---- */
 var bubble=document.getElementById('bubble'),liveDot=document.getElementById('liveDot'),liveTxt=document.getElementById('liveTxt');
