@@ -48,14 +48,14 @@ Why:
 **The principle: safe zone first, outside space for chrome — guided, not forbidden.** Main content — everything the user reads, and every primary action — lives in the safe box. The space outside it is not dead, though: used well, it holds app *chrome* (status, page names, page-cycle bars, frames) so chrome never covers content — and **interactive elements may live there too, when it's done thoughtfully and carefully** (the bottom frame's page buttons are exactly that). Used badly, it clips. The guidance that keeps it good:
 
 - Outside space is for **chrome and carefully placed interactive elements** — never data or body text. An interactive element there still needs its full ≥48px tap target, must clear the corner curve with margin, and must not be the app's only way to do something critical.
-- **Beside the notch** (y 0–64): justify elements TO the notch — anchored **just 12–18px in from where the notch border runs at that height** (the teardrop narrows as it descends, so its border at y ~22–38 is ~x 185 / ~x 295, not the keep-clear box's 160/320 — anchoring at 160/320 sits visibly too far from the notch), content extending outward toward the screen edge. Or centre the element in its side section (screen edge → notch border) when it clears the corner curve at that height. See "Chrome lives outside the safe box" in §4.
+- **Beside the notch** (y 0–64): justify elements TO the notch — anchored **just ~11px in from where the notch border runs at that height** (the teardrop narrows as it descends, so its border at y ~22–38 is ~x 185 / ~x 295 — anchors ~x 174 / ~x 306, moved ~35% closer to the notch than the first pass; anchoring at the old keep-clear edges sat visibly too far away), content extending outward toward the screen edge. Or centre the element in its side section (screen edge → notch border) when it clears the corner curve at that height. See "Chrome lives outside the safe box" in §4.
 - **Bottom edge:** a thicker bottom frame band (below the safe box) may hold prev/next buttons and page indicators; inset round buttons toward the centre (~76px side padding) so the corner curve clears them.
 - **Everywhere else outside the box**, respect the corner curve: use the inset table/formula below, and check the corner-clipped preview before shipping. If an element can't clear the curve with margin, it belongs back in the safe box.
 
 
 ```
         0        160   320       480
-   0    ┌──────────[ camera ]──────┐   <- y 0-64: keep x 160-320 clear
+   0    ┌──────────[ camera ]──────┐   <- y 0-64: keep x 176-304 clear
         │  ╭──────────────────╮    │
   48    │  │  SAFE BOX        │    │   <- inset 48px on every side
         │  │  x 48-432        │    │      x 48-432, y 48-432
@@ -68,7 +68,7 @@ Why:
 ```
 
 - **Readable / tappable content:** inside **48px inset** — x 48–432, y 48–432.
-- **Camera zone:** keep **x 160–320, y 0–64** clear of anything that matters. This box is the keep-clear bounding box only — the teardrop cutout inside it is far narrower (§4).
+- **Camera zone:** keep **x 176–304, y 0–64** clear of anything that matters. This box is the keep-clear bounding box, tightened to hug the notch area — the teardrop cutout inside it is still narrower (§4).
 - **Full-width elements:** only between **y 144–336**, where sides are straight.
 - **Exact corner inset** for a row `d` px from top/bottom: `inset = 144 − √(144² − (144 − d)²)`
 
@@ -94,7 +94,7 @@ The camera is a **small circular lens near the top centre**. **Never draw a fake
 
 Two different things are easy to confuse — keep them separate:
 
-1. **Keep-clear bounding box: 150px wide × 58px deep** (x 160–320, y 0–64). This is just the rectangle to keep content out of. It is **NOT** the size or shape of the cutout — do not draw a 150×58 oval, pill, or rectangle. An earlier version of the safe-zones diagram drew exactly that oval; it was wrong and has been replaced.
+1. **Keep-clear bounding box: 128px wide × 64px deep** (x 176–304, y 0–64). This is just the rectangle to keep content out of, tightened (Dec 6, 2026) to hug the notch area: the teardrop at working heights spans ~x 185–295, so the box is that plus ~10px of padding. (It started at 150 wide, x 160–320 — too much empty margin on both sides.) It is **NOT** the size or shape of the cutout — do not draw an oval, pill, or rectangle of it. The drawn teardrop's top strip (y < 14) still spans x 165–315, but only frame/border ever lives in that strip.
 2. **The actual frame dip: a teardrop (bell) shape.** If the app has a frame, the frame dips around the camera as one smooth teardrop:
    - Widest at the frame's inner line: **150px wide** (x 165–315 in the reference apps).
    - It **tapers quickly** as it goes down, narrowing to a soft point at the centre bottom — so the filled area is far narrower than the bounding box, with **only a little padding around the circular camera**.
@@ -137,7 +137,7 @@ The safe box is for **content and data**. App chrome that doesn't need reading a
 - **Page-cycle bar in a thicker bottom frame:** give multi-page apps a thicker bottom frame band (below the safe box, roughly y 402–480) that holds the prev/next buttons **and** the page indicators. The cycling chrome sits in the frame, not over the page, so it never covers sensor data or content.
 - **No "Page 1 of 4" counters** when page indicators (dots) already show position — the counter is redundant. Name the page/test if useful; don't number it.
 - **A framed app must contain EVERYTHING inside the frame-adjusted safe area** (§3: x 66–414, y 52–428 for a 12px frame). The unframed 48px box is not enough once a frame exists: the example calculator's bottom key row was clipped by the corner curve until its content was contained the way the Woodland Calculator contains its keypad.
-- **Justify notch-side elements TO the notch:** anchor each element **just 12–18px in from where the notch border runs at the element's height** — the teardrop narrows as it descends, so at y ~22–38 its edges are ~x 185 / ~x 295 (anchors ~x 168 / ~x 312), NOT the keep-clear box edges 160/320, which sit visibly too far from the notch. Content extends outward toward the screen edge (left element right-aligned, right element left-aligned). Alternatively, centre the element in its side section (screen edge → notch border) when it clears the corner curve at that height. Anchoring at the screen edges instead strands short content far from the notch and clips long content at the curve.
+- **Justify notch-side elements TO the notch:** anchor each element **just ~11px in from where the notch border runs at the element's height** — the teardrop narrows as it descends, so at y ~22–38 its edges are ~x 185 / ~x 295 (anchors ~x 174 / ~x 306, moved ~35% closer than the first pass), NOT the keep-clear box edges, which sit visibly too far from the notch. Content extends outward toward the screen edge (left element right-aligned, right element left-aligned). Alternatively, centre the element in its side section (screen edge → notch border) when it clears the corner curve at that height. Anchoring at the screen edges instead strands short content far from the notch and clips long content at the curve.
 - **Inset the bottom frame's round buttons toward the centre:** buttons at the far edges of the bottom band get clipped by the corner curve — give the band generous side padding (~76px) so the buttons sit clear of the curve.
 - **When a frame is added, shift the main items to fit inside it:** content crossing the centre must start below the notch dip's bottom point (+ margin), and the layout's height must be budgeted to the frame-adjusted safe area — fixed min-heights on grid/flex children (e.g. 48px keys × 5 rows) can exceed the budget and push the last row over the frame. The Woodland Calculator is the reference for a framed layout that fits.
 
@@ -314,7 +314,7 @@ For edge-hugging graphics, a hidden panel can adjust `--corner` (144), frame wid
 
 - [ ] 480×480 stage, fixed + translate-centred, `width=device-width`
 - [ ] All content inside 48px safe box (or frame-adjusted safe area)
-- [ ] Camera zone x 160–320, y 0–64 clear; no fake lens drawn
+- [ ] Camera zone x 176–304, y 0–64 clear; no fake lens drawn
 - [ ] Type floors met (13 / 17 / 28 / 48px); tap targets ≥48px
 - [ ] Gestures use single tap, double tap, or long-press (page set up with zoom disabled, per §2)
 - [ ] Corner-clipped preview (`clip-path:inset(0 round 144px)`) screenshotted and clean

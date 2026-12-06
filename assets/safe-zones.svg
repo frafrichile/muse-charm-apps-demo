@@ -12,7 +12,7 @@
     <rect x="48" y="48" width="384" height="384" rx="18" fill="#3ddc97" opacity="0.07"/>
     <!-- keep-clear BOUNDING BOX for the camera: 150 wide x 58 deep is the
          box to keep content out of, NOT the shape/size of the cutout -->
-    <rect x="160" y="0" width="160" height="64" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.8"/>
+    <rect x="176" y="0" width="128" height="64" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.8"/>
     <!-- actual frame dip: TEARDROP, exact path used in the Speed Test app
          (frame line y=12, widest 150 at that line, tapering to a point at
          240,58 — 46px below the frame line). Filled area narrows quickly,
@@ -26,7 +26,7 @@
   <g font-family="system-ui,sans-serif" fill="#f2f4f8">
     <text x="240" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#ff9a9a">TEARDROP NOTCH — little padding</text>
     <text x="240" y="112" text-anchor="middle" font-size="12" fill="#ffb3b3">around the circular camera</text>
-    <text x="240" y="130" text-anchor="middle" font-size="11" fill="#8b95a7">dashed = keep-clear box x 160–320 · y 0–64</text>
+    <text x="240" y="130" text-anchor="middle" font-size="11" fill="#8b95a7">dashed = keep-clear box x 176–304 · y 0–64</text>
     <text x="240" y="225" text-anchor="middle" font-size="20" font-weight="800" fill="#3ddc97">SAFE BOX</text>
     <text x="240" y="250" text-anchor="middle" font-size="14">x 48–432 · y 48–432</text>
     <text x="240" y="272" text-anchor="middle" font-size="12" fill="#8b95a7">all readable / tappable content in here</text>

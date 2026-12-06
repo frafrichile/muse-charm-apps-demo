@@ -20,7 +20,7 @@ This repo is the short, practical version of everything learned building real ap
 | **Viewport** | **480 × 480 CSS px** (panel is 466×466 physical, ~330 ppi) |
 | **Corner radius** | **144px** — squircle. Don't round your stage; hardware clips it. |
 | **Safe box** | **Inset 48px on every side** — x 48–432, y 48–432. All readable/tappable content lives here. |
-| **Camera zone** | **x 160–320, y 0–64** — keep-clear *bounding box* only. The actual cutout is a narrow **teardrop** with a little padding around the small circular camera — not an oval that size. Never draw a fake lens. |
+| **Camera zone** | **x 176–304, y 0–64** — keep-clear *bounding box*, tightened to hug the notch area. The actual cutout is a narrow **teardrop** with a little padding around the small circular camera — not an oval that size. Never draw a fake lens. |
 | **Tap targets / type** | Taps **≥48px**. Type minimums: labels 13px, body 17px, values 28px, hero 48px. |
 
 Plus: full-width elements only between **y 144–336** (where the sides are straight), single tap, double tap & long-press all work well (double-tap only failed in the very first version, where it zoomed the page — the standard setup in this guide disables that), and text only on flat backgrounds at ≥4.5:1 contrast. True black `#000` is free on AMOLED.
