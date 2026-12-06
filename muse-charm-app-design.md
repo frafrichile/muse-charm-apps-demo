@@ -341,7 +341,7 @@ Rules:
 - **Guard it** (`if(navigator.vibrate)` + try/catch) — support varies, failure must be silent.
 - **Short pulses:** 8–30ms for UI feedback. Long buzzes feel cheap and drain battery.
 - **Patterns are arrays:** `[on, off, on, …]` in ms — use them to give different controls distinct feels (one tap for a button, double-tap for a switch).
-- **Always ship a haptics on/off toggle** next to the sound toggle, and fire one confirmation buzz when the user turns it back on.
+- A haptics on/off toggle is the pattern the Fidget app uses (with one confirmation buzz when it is turned back on) — whether to include one is the app author's choice, like the other controls.
 - No permission or first-touch unlock is needed for vibration (unlike sensors and audio).
 
 ### Volume — Web Audio does NOT honour the Charm's system volume ⚠️
