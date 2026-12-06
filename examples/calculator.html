@@ -23,7 +23,7 @@
     --bg:#0b0e14; --surface:#151a24; --surface2:#1e2533;
     --ink:#f2f4f8; --dim:#8b95a7; --accent:#5b8cff; --accent-ink:#fff;
     --danger:#ff6b6b; --ok:#3ddc97;
-    --frame:#2f66d0; --frame-dark:#1d4391; --field-border:#0e1a2e;
+    --frame:#1d4391; --frame-dark:#132c63; --field-border:#0e1a2e;
     color-scheme: dark only;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -39,7 +39,7 @@
      The rim follows the 144px squircle; the notch is the teardrop path. */
   #frame{position:absolute;inset:0;border-radius:144px;pointer-events:none;
     box-shadow:inset 0 0 0 12px var(--frame), inset 0 0 0 16px var(--field-border);
-    background:linear-gradient(145deg, rgba(91,140,255,.20), rgba(0,0,0,0) 40%, rgba(0,0,0,.25))}
+    background:linear-gradient(145deg, rgba(70,110,190,.14), rgba(0,0,0,0) 40%, rgba(0,0,0,.25))}
   #notch{position:absolute;left:0;top:0;width:480px;height:480px;pointer-events:none}
   /* Content contained in the frame-adjusted safe area: x 66-414, y 52-428 —
      and SHIFTED for the frame: the pad starts at y 70, below the notch dip
@@ -71,7 +71,7 @@
 <div id="stage">
   <div id="frame"></div>
   <svg id="notch" viewBox="0 0 480 480" aria-hidden="true">
-    <path d="M165 0 L165 14 C198 14 194.7 60 240 60 C285.3 60 282 14 315 14 L315 0 Z" fill="#2f66d0"/>
+    <path d="M165 0 L165 14 C198 14 194.7 60 240 60 C285.3 60 282 14 315 14 L315 0 Z" fill="#1d4391"/>
     <path d="M145 14 L165 14 C198 14 194.7 60 240 60 C285.3 60 282 14 315 14 L335 14" fill="none" stroke="#0e1a2e" stroke-width="4"/>
   </svg>
   <div id="pad">
