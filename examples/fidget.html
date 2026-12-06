@@ -152,17 +152,17 @@
   .slider-track-visual{position:relative;height:34px;border-radius:999px;background:linear-gradient(90deg,#e5dbff,#d0bfff);box-shadow:inset 0 3px 8px rgba(80,50,160,.25),inset 0 -2px 0 rgba(255,255,255,.7)}
   .slider-fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--lav-d),#b197fc);width:50%}
   .notches{display:flex;justify-content:space-between;padding:0 15px;margin-top:5px;font-size:13px;font-weight:800;color:var(--muted)}
-  input[type=range]{
+  #slider{
     -webkit-appearance:none;appearance:none;width:100%;height:48px;background:transparent;cursor:pointer;margin-top:-41px;position:relative;z-index:2;display:block;
   }
-  input[type=range]::-webkit-slider-runnable-track{height:34px;background:transparent}
-  input[type=range]::-webkit-slider-thumb{
+  #slider::-webkit-slider-runnable-track{height:34px;background:transparent}
+  #slider::-webkit-slider-thumb{
     -webkit-appearance:none;width:48px;height:48px;margin-top:-7px;border-radius:50%;
     background:radial-gradient(circle at 32% 28%,#fff,#e5dbff 45%,#b197fc);
     border:2px solid #fff;box-shadow:0 4px 0 #845ef7,0 8px 14px rgba(100,60,220,.35),inset 0 2px 4px #fff;
   }
-  input[type=range]::-moz-range-thumb{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#e5dbff 45%,#b197fc);border:2px solid #fff;box-shadow:0 4px 0 #845ef7,0 8px 14px rgba(100,60,220,.35)}
-  input[type=range]::-moz-range-track{height:34px;background:transparent}
+  #slider::-moz-range-thumb{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#e5dbff 45%,#b197fc);border:2px solid #fff;box-shadow:0 4px 0 #845ef7,0 8px 14px rgba(100,60,220,.35)}
+  #slider::-moz-range-track{height:34px;background:transparent}
 
   /* ---- Centre Muse avatar ---- */
   .avatar-wrap{
@@ -204,6 +204,23 @@
   .eyes-normal .eye-ball{transform-box:fill-box;transform-origin:center;animation:blink 4.8s infinite}
   @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
 
+  /* Volume panel — opens from the sound icon in the top bar */
+  .vol-panel{
+    position:absolute;right:48px;top:118px;z-index:50;display:flex;align-items:center;gap:10px;
+    background:var(--card);border:2px solid rgba(0,0,0,.06);border-radius:999px;padding:8px 14px 8px 8px;
+    box-shadow:0 10px 24px rgba(90,50,80,.22);
+  }
+  .vol-panel[hidden]{display:none}
+  .vol-mute{width:44px;height:44px;flex:none;border-radius:50%;border:none;background:#ffe3f1;font-size:19px;cursor:pointer;display:grid;place-items:center;padding:0}
+  .vol-range{-webkit-appearance:none;appearance:none;width:128px;height:36px;background:transparent;cursor:pointer;margin:0;display:block}
+  .vol-range::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--pink-d))}
+  .vol-range::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#ffe3f1 45%,var(--pink-d));border:2px solid #fff;box-shadow:0 3px 0 #d6336c,0 5px 10px rgba(214,51,108,.3)}
+  .vol-range::-moz-range-track{height:12px;border-radius:99px;background:var(--pink)}
+  .vol-range::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--pink-d)}
+  .vol-val{font-weight:800;font-size:15px;min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+  .lights-out .vol-panel{background:#1e2533;border-color:rgba(255,255,255,.1);color:#e8ecf4}
+  .lights-out .vol-mute{background:#33202c}
+
   .toast{
     position:absolute;left:50%;bottom:56px;transform:translateX(-50%) translateY(14px);opacity:0;pointer-events:none;
     background:var(--ink);color:#fff;padding:9px 15px;border-radius:999px;font-weight:800;font-size:15px;transition:.25s;z-index:40;box-shadow:0 10px 24px rgba(0,0,0,.2);white-space:nowrap;
@@ -238,8 +255,8 @@
   .lights-out .switch-track[aria-checked="true"]{background:linear-gradient(180deg,#7be3b8,#2fbf8f)}
   .lights-out .slider-track-visual{background:linear-gradient(90deg,#2c2450,#3a2f66)}
   .lights-out .slider-fill{background:linear-gradient(90deg,#5a3ec9,#7a5ce0)}
-  .lights-out input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 32% 28%,#cbbcf5,#9775fa 45%,#7048c9);border-color:#3a2f66;box-shadow:0 4px 0 #3a2490,0 8px 14px rgba(0,0,0,.55)}
-  .lights-out input[type=range]::-moz-range-thumb{background:radial-gradient(circle at 32% 28%,#cbbcf5,#9775fa 45%,#7048c9);border-color:#3a2f66;box-shadow:0 4px 0 #3a2490,0 8px 14px rgba(0,0,0,.55)}
+  .lights-out #slider::-webkit-slider-thumb{background:radial-gradient(circle at 32% 28%,#cbbcf5,#9775fa 45%,#7048c9);border-color:#3a2f66;box-shadow:0 4px 0 #3a2490,0 8px 14px rgba(0,0,0,.55)}
+  .lights-out #slider::-moz-range-thumb{background:radial-gradient(circle at 32% 28%,#cbbcf5,#9775fa 45%,#7048c9);border-color:#3a2f66;box-shadow:0 4px 0 #3a2490,0 8px 14px rgba(0,0,0,.55)}
   .lights-out .avatar-face{background:radial-gradient(circle at 34% 28%,#3a3550,#2a2438 55%,#1d1930);border-color:#3a3550;box-shadow:0 6px 0 rgba(0,0,0,.5),0 9px 16px rgba(0,0,0,.55),inset 0 3px 6px rgba(255,255,255,.08)}
   .lights-out #avatar [fill="#3a2e3f"]{fill:#e8e2f2}
   .lights-out #avatar [stroke="#3a2e3f"]{stroke:#e8e2f2}
@@ -281,7 +298,7 @@
     <div class="topbar">
       <div class="counter" aria-live="polite"><span>FIDGETS</span><b id="totalCount">0</b></div>
       <div class="toggles">
-        <button class="toggle-btn" id="soundBtn" aria-pressed="true" aria-label="Toggle sound" title="Sound">🔊</button>
+        <button class="toggle-btn" id="soundBtn" aria-expanded="false" aria-label="Volume" title="Volume">🔊</button>
         <button class="toggle-btn" id="hapticBtn" aria-pressed="true" aria-label="Toggle vibration" title="Vibration">📳</button>
         <button class="reset" id="resetBtn">Reset</button>
       </div>
@@ -396,6 +413,12 @@
     </div>
   </main>
 
+  <div class="vol-panel" id="volPanel" hidden>
+    <button class="vol-mute" id="muteBtn" aria-label="Mute">🔊</button>
+    <input type="range" class="vol-range" id="volRange" min="0" max="100" step="1" value="45" aria-label="Volume level">
+    <span class="vol-val" id="volVal">45%</span>
+  </div>
+
   <div class="bevel"></div>
   <div class="toast" id="toast" role="status"></div>
 </div>
@@ -411,10 +434,10 @@
   var total=0, counts={btn:0, knob:0, sw:0, slider:0};
   var soundOn=true, hapticOn=true;
   var audioCtx=null, masterGain=null;
-  // All sound routes through one master GainNode, fixed internally at 0.4 —
-  // Web Audio does not follow the Charm's system volume, so the master keeps
-  // output at a sane level with no in-app volume control.
-  var MASTER_VOLUME=0.4;
+  // All sound routes through one master GainNode — Web Audio does not
+  // follow the Charm's system volume. The level is set from the volume
+  // panel (sound icon in the top bar); it starts at 45%.
+  var volume=0.45, muted=false;
 
   var totalEl=document.getElementById('totalCount');
   function bump(key, elId){
@@ -432,7 +455,7 @@
       if(AC){
         audioCtx=new AC();
         masterGain=audioCtx.createGain();
-        masterGain.gain.value=MASTER_VOLUME;
+        masterGain.gain.value=muted?0:volume;
         masterGain.connect(audioCtx.destination);
       }
     }
@@ -494,12 +517,40 @@
     }, holdMs||950);
   }
 
-  // Toggles
+  // Sound icon opens the volume panel (slider + mute)
   var soundBtn=document.getElementById('soundBtn'), hapticBtn=document.getElementById('hapticBtn');
+  var volPanel=document.getElementById('volPanel'), volRange=document.getElementById('volRange'),
+      volVal=document.getElementById('volVal'), muteBtn=document.getElementById('muteBtn');
+  function applyVol(){
+    soundOn=!muted&&volume>0;
+    if(masterGain) masterGain.gain.value=muted?0:volume;
+    var icon=soundOn?'🔊':'🔇';
+    soundBtn.textContent=icon; muteBtn.textContent=icon;
+    volVal.textContent=Math.round(volume*100)+'%';
+  }
   soundBtn.addEventListener('click', function(){
-    soundOn=!soundOn; soundBtn.setAttribute('aria-pressed', String(soundOn)); soundBtn.textContent=soundOn?'🔊':'🔇';
-    if(soundOn){ ctx(); sndTick(); } toast(soundOn?'Sound on':'Sound off');
+    var open=volPanel.hidden;
+    volPanel.hidden=!open;
+    soundBtn.setAttribute('aria-expanded', String(open));
+    if(open) ctx();
   });
+  document.addEventListener('pointerdown', function(e){
+    if(!volPanel.hidden&&!volPanel.contains(e.target)&&!soundBtn.contains(e.target)){
+      volPanel.hidden=true; soundBtn.setAttribute('aria-expanded','false');
+    }
+  });
+  volRange.addEventListener('input', function(){
+    volume=parseInt(volRange.value,10)/100;
+    if(volume>0) muted=false;
+    applyVol();
+  });
+  volRange.addEventListener('change', function(){ if(soundOn) sndTick(); });
+  muteBtn.addEventListener('click', function(){
+    muted=!muted; applyVol();
+    if(!muted){ ctx(); sndTick(); }
+    toast(muted?'Muted':'Sound on');
+  });
+  applyVol();
   hapticBtn.addEventListener('click', function(){
     hapticOn=!hapticOn; hapticBtn.setAttribute('aria-pressed', String(hapticOn)); hapticBtn.textContent=hapticOn?'📳':'🚫';
     if(hapticOn) buzz(30); toast(hapticOn?'Vibration on':'Vibration off');
