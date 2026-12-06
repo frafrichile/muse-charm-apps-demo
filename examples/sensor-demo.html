@@ -125,10 +125,10 @@
   /* Page-cycle bar: a thicker BOTTOM FRAME band (y ~402-480, outside the
      safe box) holding the prev/next buttons and the page dots, so the
      cycling chrome never covers sensor data. */
-  nav{position:absolute;left:0;right:0;bottom:0;height:78px;padding:0 76px;display:flex;align-items:center;justify-content:space-between;background:#0e1420;border-top:2px solid var(--border)}
+  nav{position:absolute;left:0;right:0;bottom:0;height:78px;padding:0 70px;display:flex;align-items:center;justify-content:space-between;background:#0e1420;border-top:2px solid var(--border)}
   .navBtn{width:52px;height:52px;flex:none;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-size:26px;font-weight:800}
-  #dots{display:flex;gap:4px}
-  .dot{width:40px;height:40px;border-radius:50%;background:transparent;position:relative}
+  #dots{display:flex;gap:0}
+  .dot{width:30px;height:40px;border-radius:50%;background:transparent;position:relative}
   .dot::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#334;transform:translate(-50%,-50%)}
   .dot.on::after{background:var(--amber);width:16px;height:16px}
 </style>
@@ -391,8 +391,8 @@ function tone(f0,f1,dur,type,vol,delay){var ac=actx();if(!ac)return;var t=ac.cur
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.01);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+dur+0.05);}
 function sndTick(){tone(1500,900,0.03,'square',0.07);}
-function sndHappy(){tone(523,null,0.12,'sine',0.2);tone(659,null,0.12,'sine',0.2,0.1);tone(784,null,0.22,'sine',0.22,0.2);}
-function sndSad(){tone(392,null,0.16,'sine',0.2);tone(330,null,0.16,'sine',0.2,0.14);tone(262,null,0.28,'sine',0.2,0.28);}
+function sndHappy(){tone(523,null,0.12,'sine',0.14);tone(659,null,0.12,'sine',0.14,0.1);tone(784,null,0.22,'sine',0.15,0.2);}
+function sndSad(){tone(392,null,0.16,'sine',0.14);tone(330,null,0.16,'sine',0.14,0.14);tone(262,null,0.28,'sine',0.14,0.28);}
 document.addEventListener('pointerdown',function(){actx();},{once:true});
 
 /* ---- Sound Wave page: tilt theremin ----
@@ -495,8 +495,10 @@ function render(now){
     document.getElementById('tiltV').textContent=Math.round(Math.acos(Math.min(1,Math.abs(S.az)/Math.max(S.mag,0.001)))*180/Math.PI)+'°';
     document.getElementById('magV').textContent=fmt(S.mag,1);
     document.getElementById('peakV').textContent=fmt(S.peak,1);
-    // Bar drains twice as fast as before once the shaking stops
-    meter=Math.max(0,meter-dt*28);document.getElementById('meterFill').style.width=meter+'%';
+    // Once shaking stops, the bar drains from full to empty in ~1.5s
+    // (100 points at ~67/s); while shakes keep landing it holds.
+    if(Date.now()-lastShake>500)meter=Math.max(0,meter-dt*67);
+    document.getElementById('meterFill').style.width=meter+'%';
     // Shake vibration scales with the bar: soft, sparse pulses when the
     // bar is low; longer, denser pulses as it maxes out. (Vibration has
     // no true intensity control — duration + rate is the approximation.)
@@ -520,8 +522,15 @@ function render(now){
     theremin.analyser.getByteTimeDomainData(data);
     wctx.fillStyle='#151a24';wctx.fillRect(0,0,wc.width,wc.height);
     wctx.strokeStyle='#3ddc97';wctx.lineWidth=3;wctx.beginPath();
-    var step=Math.ceil(data.length/wc.width);
-    for(var x=0;x<wc.width;x++){var v=data[Math.floor(x*step)]/255,y=v*wc.height;
+    // Map the buffer across the FULL canvas width (index by proportion,
+    // not a fixed step — a step overshoots the buffer and the line dies
+    // before the right edge), and amplify the wave's height ~1.9x around
+    // the centre line so it fills the space.
+    for(var x=0;x<wc.width;x++){
+      var idx=Math.floor(x/wc.width*data.length);
+      var dev=(data[idx]-128)/128;
+      var y=wc.height/2+dev*wc.height*0.95;
+      y=Math.max(2,Math.min(wc.height-2,y));
       if(x===0)wctx.moveTo(x,y);else wctx.lineTo(x,y);}
     wctx.stroke();
   }
