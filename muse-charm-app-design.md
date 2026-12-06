@@ -132,9 +132,9 @@ Never go smaller — cut words instead. Text only on flat backgrounds, ≥4.5:1 
 
 **Touch — touch only, no hover/keyboard:**
 - Tap targets **≥48px**.
-- Single tap, **double tap**, and long-press (~650ms) all work well — **provided the page is set up per §2** (`user-scalable=no` in the viewport and `touch-action: manipulation`). Double-tap only failed in the very first version of these apps, where the WebView interpreted it as a page-zoom gesture; with zoom disabled in the standard setup, double-taps register fine and are used in the shipped apps. Avoid relying on **triple-tap** for a critical hidden action — it didn't register reliably in one early fit-panel build (Dec 5) — prefer single tap, double tap, or long-press for hidden settings.
+- Single tap, **double tap**, and long-press (~650ms) all work well — **provided the page is set up per §2** (`user-scalable=no` in the viewport and `touch-action: manipulation`). Double-tap only failed in the very first version of these apps, where the WebView interpreted it as a page-zoom gesture; with zoom disabled in the standard setup, double-taps register fine and are used in the shipped apps.
 - Use Pointer Events (`pointerdown/up/cancel`), block `contextmenu`.
-- Hidden settings: single tap or double tap on the title, or long-press. Avoid triple-tap for this.
+- Hidden settings: single tap or double tap on the title, or long-press.
 
 **Performance:**
 - CSS transform/opacity animation at 30–60 fps. Pause idle animation.
@@ -290,7 +290,7 @@ For edge-hugging graphics, a hidden panel can adjust `--corner` (144), frame wid
 - [ ] All content inside 48px safe box (or frame-adjusted safe area)
 - [ ] Camera zone x 160–320, y 0–64 clear; no fake lens drawn
 - [ ] Type floors met (13 / 17 / 28 / 48px); tap targets ≥48px
-- [ ] Gestures use single tap, double tap, or long-press (page set up with zoom disabled, per §2); no triple-tap for critical actions
+- [ ] Gestures use single tap, double tap, or long-press (page set up with zoom disabled, per §2)
 - [ ] Corner-clipped preview (`clip-path:inset(0 round 144px)`) screenshotted and clean
 - [ ] If sensors used: Start Sensors button present on every view, hides on fresh readings, pitch/roll derived from accelerometer
 - [ ] Tested on the real device for colour shift and fit — laptop preview is not proof
