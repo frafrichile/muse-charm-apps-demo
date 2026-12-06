@@ -207,16 +207,16 @@
   /* Volume panel — opens from the sound icon in the top bar */
   .vol-panel{
     position:absolute;right:48px;top:118px;z-index:50;display:flex;align-items:center;gap:10px;
-    background:var(--card);border:2px solid rgba(0,0,0,.06);border-radius:999px;padding:8px 14px 8px 8px;
+    background:var(--card);border:2px solid rgba(0,0,0,.06);border-radius:999px;padding:10px 16px 10px 10px;
     box-shadow:0 10px 24px rgba(90,50,80,.22);
   }
   .vol-panel[hidden]{display:none}
-  .vol-mute{width:44px;height:44px;flex:none;border-radius:50%;border:none;background:#ffe3f1;font-size:19px;cursor:pointer;display:grid;place-items:center;padding:0}
-  .vol-range{-webkit-appearance:none;appearance:none;width:128px;height:36px;background:transparent;cursor:pointer;margin:0;display:block}
-  .vol-range::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--pink-d))}
-  .vol-range::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#ffe3f1 45%,var(--pink-d));border:2px solid #fff;box-shadow:0 3px 0 #d6336c,0 5px 10px rgba(214,51,108,.3)}
-  .vol-range::-moz-range-track{height:12px;border-radius:99px;background:var(--pink)}
-  .vol-range::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--pink-d)}
+  .vol-mute{width:48px;height:48px;flex:none;border-radius:50%;border:none;background:#ffe3f1;font-size:20px;cursor:pointer;display:grid;place-items:center;padding:0}
+  .vol-range{-webkit-appearance:none;appearance:none;width:168px;height:48px;background:transparent;cursor:pointer;margin:0;display:block}
+  .vol-range::-webkit-slider-runnable-track{height:18px;border-radius:99px;background:linear-gradient(90deg,var(--pink),var(--pink-d))}
+  .vol-range::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-13px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#ffe3f1 45%,var(--pink-d));border:3px solid #fff;box-shadow:0 4px 0 #d6336c,0 6px 12px rgba(214,51,108,.3)}
+  .vol-range::-moz-range-track{height:18px;border-radius:99px;background:var(--pink)}
+  .vol-range::-moz-range-thumb{width:42px;height:42px;border-radius:50%;background:#fff;border:3px solid var(--pink-d)}
   .vol-val{font-weight:800;font-size:15px;min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
   .lights-out .vol-panel{background:#1e2533;border-color:rgba(255,255,255,.1);color:#e8ecf4}
   .lights-out .vol-mute{background:#33202c}
