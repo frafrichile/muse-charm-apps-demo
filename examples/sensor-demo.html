@@ -187,7 +187,6 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
     <div class="rowSplit">
       <div class="sideStats">
         <div class="stat"><div class="v num" id="spinV">0</div><div class="l">Spin °/s</div></div>
-        <div class="stat"><div class="v num" id="headingV">0°</div><div class="l">Heading</div></div>
       </div>
       <div class="sideStats">
         <div class="stat"><div class="v num" id="magV">9.8</div><div class="l">Accel mag</div></div>
@@ -427,7 +426,7 @@ function render(now){
   }
   if(cur===2){
     document.getElementById('spinV').textContent=Math.round(Math.abs(S.gz));
-    document.getElementById('headingV').textContent=Math.round(S.alpha)+'°';
+
     document.getElementById('magV').textContent=fmt(S.mag,1);
     document.getElementById('peakV').textContent=fmt(S.peak,1);
     meter=Math.max(0,meter-dt*14);document.getElementById('meterFill').style.width=meter+'%';
