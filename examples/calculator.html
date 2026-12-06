@@ -3,12 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark only">
 <link rel="icon" href="data:,">
 <title>Calculator — Muse Charm Example</title>
 <!--
   Muse Charm Example: Calculator (clean modern design)
-  - 480x480 stage, 48px safe box, camera zone kept clear
-  - No frame, no notch drawing needed — just keep the top centre empty
+  - 480x480 stage with a 12px blue FRAME: teardrop notch at the top,
+    content contained in the frame-adjusted safe area (x 66-414, y 52-428),
+    the same geometry as the Woodland Calculator. A framed app must contain
+    EVERYTHING inside the frame's inner curve — the bottom key row was
+    clipped by the corner curve when this used the unframed 48px box.
   - Tap targets >=48px, type floors: labels 13 / body 17 / values 28 / hero 48
   - Open this file in a browser, or load it as a Muse Space, to try it.
   - On desktop, keyboard works too. On the Charm, touch only.
@@ -18,6 +22,8 @@
     --bg:#0b0e14; --surface:#151a24; --surface2:#1e2533;
     --ink:#f2f4f8; --dim:#8b95a7; --accent:#5b8cff; --accent-ink:#fff;
     --danger:#ff6b6b; --ok:#3ddc97;
+    --frame:#2f66d0; --frame-dark:#1d4391; --field-border:#0e1a2e;
+    color-scheme: dark only;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;
@@ -28,7 +34,14 @@
 
   /* Content lives inside the 48px safe box: x 48-432, y 48-432.
      Top padding clears the camera zone (y 0-64, x 160-320). */
-  #pad{position:absolute;left:48px;right:48px;top:64px;bottom:48px;display:flex;flex-direction:column;gap:10px}
+  /* Blue frame: 12px rim + 4px field border, inner radius 144-12=132.
+     The rim follows the 144px squircle; the notch is the teardrop path. */
+  #frame{position:absolute;inset:0;border-radius:144px;pointer-events:none;
+    box-shadow:inset 0 0 0 12px var(--frame), inset 0 0 0 16px var(--field-border);
+    background:linear-gradient(145deg, rgba(91,140,255,.20), rgba(0,0,0,0) 40%, rgba(0,0,0,.25))}
+  #notch{position:absolute;left:0;top:0;width:480px;height:480px;pointer-events:none}
+  /* Content contained in the frame-adjusted safe area: x 66-414, y 52-428. */
+  #pad{position:absolute;left:66px;right:66px;top:52px;bottom:52px;display:flex;flex-direction:column;gap:10px}
   #title{font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;min-height:20px}
   #title b{color:var(--accent);font-weight:800}
 
@@ -52,6 +65,11 @@
 </head>
 <body>
 <div id="stage">
+  <div id="frame"></div>
+  <svg id="notch" viewBox="0 0 480 480" aria-hidden="true">
+    <path d="M165 0 L165 14 C198 14 194.7 60 240 60 C285.3 60 282 14 315 14 L315 0 Z" fill="#2f66d0"/>
+    <path d="M145 14 L165 14 C198 14 194.7 60 240 60 C285.3 60 282 14 315 14 L335 14" fill="none" stroke="#0e1a2e" stroke-width="4"/>
+  </svg>
   <div id="pad">
     <div id="title"><span>Calculator</span><span><b>Muse Charm</b> · Example</span></div>
     <div id="display" role="status" aria-live="polite">

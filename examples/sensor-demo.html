@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark only">
 <link rel="icon" href="data:,">
 <title>Sensor Demo — Muse Charm Example</title>
 <!--
@@ -28,6 +29,7 @@
     --bg:#0b0e14; --surface:#151a24; --surface2:#1e2533; --border:#262f42;
     --ink:#f2f4f8; --dim:#8b95a7; --accent:#5b8cff; --amber:#f5b84c;
     --green:#3ddc97; --red:#ff6b6b; --sky:#56ccf2;
+    color-scheme: dark only;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;
@@ -36,25 +38,28 @@
   button{font-family:inherit;cursor:pointer;border:0;color:var(--ink)}
   .num{font-variant-numeric:tabular-nums}
 
-  header{position:absolute;left:48px;right:48px;top:64px;height:26px;display:flex;align-items:center;justify-content:space-between}
-  #kicker{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--amber);text-transform:uppercase}
+  /* Chrome lives OUTSIDE the safe box: the current test name sits in the
+     dead space LEFT of the notch and the sensor status in the dead space
+     RIGHT of it (y 0-64 beside the camera zone), so neither covers data. */
+  header{position:absolute;left:22px;right:22px;top:20px;height:26px;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+  #kicker{font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--amber);text-transform:uppercase;max-width:128px;line-height:1.25}
   #liveDot{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--dim)}
   #liveDot i{width:11px;height:11px;border-radius:50%;background:#556;display:block}
   #liveDot.on i{background:var(--green);box-shadow:0 0 10px var(--green)}
-  #pageTitle{position:absolute;left:48px;right:48px;top:92px;font-size:27px;font-weight:800;line-height:1.05;transition:opacity .25s}
+  #pageTitle{position:absolute;left:48px;right:48px;top:70px;font-size:27px;font-weight:800;line-height:1.05;transition:opacity .25s}
 
   /* Start Sensors — the first-touch gate. See header comment. */
-  #startBtn{position:absolute;left:48px;right:48px;top:92px;height:52px;z-index:30;border-radius:16px;
+  #startBtn{position:absolute;left:48px;right:48px;top:70px;height:52px;z-index:30;border-radius:16px;
     background:var(--amber);color:#231600;border:2px solid #ffe1a0;font-size:20px;font-weight:800;
     display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 6px 22px rgba(245,184,76,.35);
     transition:opacity .25s,transform .25s,visibility .25s}
   #startBtn small{font-size:13px;font-weight:700;opacity:.75}
   #stage.sensors-live #startBtn{opacity:0;visibility:hidden;pointer-events:none}
   #stage:not(.sensors-live) #pageTitle{opacity:0}
-  #stage:not(.sensors-live) .page{top:152px}
+  #stage:not(.sensors-live) .page{top:130px}
   .page{transition:top .25s}
 
-  .page{position:absolute;left:48px;right:48px;top:130px;bottom:106px;display:none;flex-direction:column;overflow:hidden}
+  .page{position:absolute;left:48px;right:48px;top:108px;bottom:92px;display:none;flex-direction:column;overflow:hidden}
   .page.active{display:flex}
   .raw{margin-top:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px 12px 7px}
   .raw .rlab{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
@@ -94,8 +99,11 @@
   .mini .v{font-size:24px;font-weight:800}
   .mini .l{font-size:13px;font-weight:700;color:var(--dim);text-transform:uppercase}
 
-  nav{position:absolute;left:48px;right:48px;bottom:48px;height:52px;display:flex;align-items:center;justify-content:space-between}
-  .navBtn{width:52px;height:52px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-size:26px;font-weight:800}
+  /* Page-cycle bar: a thicker BOTTOM FRAME band (y ~402-480, outside the
+     safe box) holding the prev/next buttons and the page dots, so the
+     cycling chrome never covers sensor data. */
+  nav{position:absolute;left:0;right:0;bottom:0;height:78px;padding:0 58px;display:flex;align-items:center;justify-content:space-between;background:#0e1420;border-top:2px solid var(--border)}
+  .navBtn{width:52px;height:52px;flex:none;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-size:26px;font-weight:800}
   #dots{display:flex;gap:4px}
   .dot{width:40px;height:40px;border-radius:50%;background:transparent;position:relative}
   .dot::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:#334;transform:translate(-50%,-50%)}
@@ -114,13 +122,13 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
 <body>
 <div id="stage">
   <header>
-    <div id="kicker">1 of 4 · Tilt</div>
+    <div id="kicker">Tilt</div>
     <div id="liveDot"><i></i><span id="liveTxt">starting…</span></div>
   </header>
   <button id="startBtn" type="button">▶ Start Sensors <small>tap to wake</small></button>
   <div id="pageTitle">Bubble Level</div>
 
-  <section class="page active" data-title="Bubble Level" data-kicker="1 of 4 · Tilt">
+  <section class="page active" data-title="Bubble Level" data-kicker="Tilt">
     <div class="rowSplit">
       <div id="level"><div id="levelRing"></div><div id="bubble"></div></div>
       <div class="sideStats">
@@ -135,7 +143,7 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
     </div>
   </section>
 
-  <section class="page" data-title="Motion Lab" data-kicker="2 of 4 · Gyro + Shake">
+  <section class="page" data-title="Motion Lab" data-kicker="Gyro + Shake">
     <div class="rowSplit">
       <div class="sideStats">
         <div class="stat"><div class="v num" id="spinV">0</div><div class="l">Spin °/s</div></div>
@@ -153,13 +161,13 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
       <div class="rvals num" id="rawGyro">α <b>–</b> · β <b>–</b> · γ <b>–</b></div></div>
   </section>
 
-  <section class="page" data-title="Touch Pad" data-kicker="3 of 4 · Touch">
+  <section class="page" data-title="Touch Pad" data-kicker="Touch">
     <div id="touchPad"><canvas id="touchCanvas" width="384" height="220"></canvas><div id="touchDots"></div>
       <div id="touchHint">Touch &amp; drag — try 2, 3, 4 fingers</div></div>
     <div id="touchStrip"><span>Fingers <b class="num" id="touchActive">0</b></span><span>·</span><span>Most at once <b class="num" id="touchMax">0</b></span></div>
   </section>
 
-  <section class="page" data-title="Battery" data-kicker="4 of 4 · Battery">
+  <section class="page" data-title="Battery" data-kicker="Battery">
     <div class="rowSplit">
       <div id="ringBox">
         <svg width="140" height="140" viewBox="0 0 140 140">
