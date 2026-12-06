@@ -107,6 +107,10 @@
   #touchStrip{margin-top:8px;height:40px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:999px;font-size:17px;font-weight:600;color:var(--dim)}
   #touchStrip b{color:var(--amber)}
 
+  /* Battery page: the ring graph and the three stat bars sit as one
+     centred group — ring centred in the row, bars alongside it. */
+  .battRow{justify-content:center;align-items:center;gap:20px}
+  .battRow .sideStats{flex:none;width:158px}
   #ringBox{position:relative;width:140px;height:140px;flex:none}
   #ringBox svg{transform:rotate(-90deg)}
   #battPct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -208,7 +212,7 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
   </section>
 
   <section class="page" data-title="Battery" data-kicker="Battery">
-    <div class="rowSplit">
+    <div class="rowSplit battRow">
       <div id="ringBox">
         <svg width="140" height="140" viewBox="0 0 140 140">
           <circle cx="70" cy="70" r="59" fill="none" stroke="#262f42" stroke-width="13"/>
@@ -359,10 +363,31 @@ var shakeCount=0,lastShake=0,meter=0;
 function detectShake(m){var now=Date.now();if(m>26&&now-lastShake>450){lastShake=now;shakeCount++;meter=Math.min(100,meter+34);
   document.getElementById('shakeCount').textContent=shakeCount;}}
 
+/* ---- tiny audio: spin ticks + battery chimes ----
+   All sound through one master GainNode at 0.4 (Web Audio ignores the
+   Charm's system volume — see the design guide). Unlocked on first touch. */
+var audioCtx=null,masterGain=null;
+function actx(){if(!audioCtx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  audioCtx=new AC();masterGain=audioCtx.createGain();masterGain.gain.value=0.4;masterGain.connect(audioCtx.destination);}
+  if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+function tone(f0,f1,dur,type,vol,delay){var ac=actx();if(!ac)return;var t=ac.currentTime+(delay||0);
+  var o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);
+  if(f1)o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+dur+0.05);}
+function sndTick(){tone(1500,900,0.03,'square',0.07);}
+function sndHappy(){tone(523,null,0.12,'sine',0.2);tone(659,null,0.12,'sine',0.2,0.1);tone(784,null,0.22,'sine',0.22,0.2);}
+function sndSad(){tone(392,null,0.16,'sine',0.2);tone(330,null,0.16,'sine',0.2,0.14);tone(262,null,0.28,'sine',0.2,0.28);}
+document.addEventListener('pointerdown',function(){actx();},{once:true});
+
 /* ---- battery ---- */
-var batt=null;
-if(navigator.getBattery)navigator.getBattery().then(function(b){batt=b;
-  var upd=function(){drawBatt();};b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);upd();}).catch(function(){});
+var batt=null,battWasCharging=null;
+if(navigator.getBattery)navigator.getBattery().then(function(b){batt=b;battWasCharging=b.charging;
+  var upd=function(){drawBatt();};b.addEventListener('levelchange',upd);
+  b.addEventListener('chargingchange',function(){upd();
+    if(battWasCharging!==null&&b.charging!==battWasCharging){if(b.charging)sndHappy();else sndSad();}
+    battWasCharging=b.charging;});
+  upd();}).catch(function(){});
 function drawBatt(){if(!batt)return;var pct=Math.round(batt.level*100);
   document.getElementById('battPctV').textContent=pct+'%';
   document.getElementById('battState').textContent=batt.charging?'charging':'battery';
@@ -393,7 +418,7 @@ refreshTouch();
 
 /* ---- render loop (rAF watchdog — timers are throttled in this WebView) ---- */
 var bubble=document.getElementById('bubble'),liveDot=document.getElementById('liveDot'),liveTxt=document.getElementById('liveTxt');
-var lastT=performance.now(),hzTimer=0,steady=0,lastDiag='';
+var lastT=performance.now(),hzTimer=0,steady=0,lastDiag='',levelPulsed=false,lastSpinSector=null,lastShakeVib=0;
 function render(now){
   drainEarly();var dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
   var p=pitch(),r=roll(),live=anyFresh();
@@ -408,6 +433,11 @@ function render(now){
     document.getElementById('pitchV').textContent=Math.round(p)+'°';
     document.getElementById('rollV').textContent=Math.round(r)+'°';
     var centred=Math.abs(p)<4&&Math.abs(r)<4;steady=centred?steady+dt:0;
+    // Centre haptic with hysteresis: one pulse when the bubble centres;
+    // it can't pulse again until the bubble leaves the wider dead zone
+    // (8°), so micro-jitter around the centre never re-triggers it.
+    if(centred&&!levelPulsed){levelPulsed=true;if(navigator.vibrate){try{navigator.vibrate(25);}catch(e){}}}
+    else if(Math.abs(p)>=8||Math.abs(r)>=8)levelPulsed=false;
     document.getElementById('steadyTxt').textContent=steady>3?'🎉 Rock steady '+steady.toFixed(1)+'s!':centred?'Steady '+steady.toFixed(1)+'s — hold it…':'Tilt to roll the bubble home';
     document.getElementById('rawAccel').innerHTML='x <b>'+fmt(S.ax,1)+'</b> · y <b>'+fmt(S.ay,1)+'</b> · z <b>'+fmt(S.az,1)+'</b>';
     var dg=S.diag,oSt=dg.orient.st;if(oSt!=='yaw only'&&S.hasTilt&&fresh(S.tiltT))oSt='derived';
@@ -417,7 +447,11 @@ function render(now){
     if(line!==lastDiag){lastDiag=line;document.getElementById('diagLine').innerHTML=line;}
   }
   // Spin page: integrate gyro z into the pinwheel angle (accumulates on any page)
-  if(fresh(S.gyroT)){ spinAngle+=S.gz*dt; spinTotal+=S.gz*dt; }
+  if(fresh(S.gyroT)){ spinAngle+=S.gz*dt; spinTotal+=S.gz*dt;
+    // Ratchet tick every 15° of wheel travel, only while watching the page
+    var sector=Math.floor(spinAngle/15);
+    if(lastSpinSector!==null&&sector!==lastSpinSector&&cur===1)sndTick();
+    lastSpinSector=sector; }
   if(cur===1){
     document.getElementById('pinSvg').style.transform='rotate('+spinAngle.toFixed(1)+'deg)';
     document.getElementById('spinRateV').textContent=Math.round(Math.abs(S.gz));
@@ -432,7 +466,14 @@ function render(now){
     document.getElementById('tiltV').textContent=Math.round(Math.acos(Math.min(1,Math.abs(S.az)/Math.max(S.mag,0.001)))*180/Math.PI)+'°';
     document.getElementById('magV').textContent=fmt(S.mag,1);
     document.getElementById('peakV').textContent=fmt(S.peak,1);
-    meter=Math.max(0,meter-dt*14);document.getElementById('meterFill').style.width=meter+'%';
+    // Bar drains twice as fast as before once the shaking stops
+    meter=Math.max(0,meter-dt*28);document.getElementById('meterFill').style.width=meter+'%';
+    // Shake vibration scales with the bar: soft, sparse pulses when the
+    // bar is low; longer, denser pulses as it maxes out. (Vibration has
+    // no true intensity control — duration + rate is the approximation.)
+    if(meter>4){var frac=meter/100,nowMs=performance.now();
+      if(nowMs-lastShakeVib>320-frac*200){lastShakeVib=nowMs;
+        if(navigator.vibrate){try{navigator.vibrate(Math.round(6+frac*26));}catch(e){}}}}
     document.getElementById('rawGyro').innerHTML='α <b>'+fmt(S.gz,0)+'</b> · β <b>'+fmt(S.gx,0)+'</b> · γ <b>'+fmt(S.gy,0)+'</b>';
   }
   if(cur===3){sizeCanvas();tctx.save();tctx.globalCompositeOperation='destination-out';tctx.fillStyle='rgba(0,0,0,0.045)';tctx.fillRect(0,0,touchCanvas.width,touchCanvas.height);tctx.restore();}
