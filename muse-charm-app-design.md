@@ -302,3 +302,16 @@ For edge-hugging graphics, a hidden panel can adjust `--corner` (144), frame wid
 
 - `examples/calculator.html` — clean modern calculator. No sensors. Shows safe box, keypad sizing, tabular numbers, frame-free layout.
 - `examples/sensor-demo.html` — 4-page sensor demo (Tilt, Gyro/Shake, Touch, Battery). Shows the Start Sensors pattern, Generic Sensor API at 60Hz, derived pitch/roll, and freshness-based liveness.
+
+## Colour scheme — the Charm WebView auto-darkens light pages (learned Dec 6, 2026)
+
+A light pastel app rendered **light on a phone but dark/inverted on the Charm**: the Charm's Android WebView applies forced auto-darkening to pages that don't declare a colour scheme. The fix, confirmed on device, is to declare light explicitly in every app that has a designed palette:
+
+```html
+<meta name="color-scheme" content="light only" />
+```
+```css
+:root{ color-scheme: light only; }
+```
+
+Use `dark only` the same way for a deliberately dark app. Never leave `color-scheme` undeclared — the WebView will recolour the page to match the device theme and the designed palette will not survive.
