@@ -9,7 +9,7 @@ This repo is the short, practical version of everything learned building real ap
 ## Quick start
 
 1. **Read the 5 numbers below.** That's 90% of fitting the screen.
-2. **Open an example** — [`examples/calculator.html`](examples/calculator.html) (no sensors) or [`examples/sensor-demo.html`](examples/sensor-demo.html) (sensors done right). Both are single self-contained HTML files: open in a browser, or load as a Muse Space.
+2. **Open an example** — [`examples/calculator.html`](examples/calculator.html) (clean layout, no sensors), [`examples/sensor-demo.html`](examples/sensor-demo.html) (sensors done right), or [`examples/fidget.html`](examples/fidget.html) (a real shipped app: vibration, Web Audio done right, and a light design that survives the Charm's locked dark mode). All are single self-contained HTML files: open in a browser, or load as a Muse Space.
 3. **Building with an AI agent?** Point it at [`AGENTS.md`](AGENTS.md) in this repo. It contains the full spec and tells the agent to save it as a skill.
 4. **Full spec:** [`muse-charm-app-design.md`](muse-charm-app-design.md) — every measurement, the notch path formula, sensor code, and a pre-ship checklist.
 
@@ -29,8 +29,11 @@ Plus: full-width elements only between **y 144–336** (where the sides are stra
 
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light only">
 <link rel="icon" href="data:,">
 ```
+The `color-scheme` line is **not optional**: the Charm is locked to dark mode system-wide (no light/auto setting exists), and its WebView auto-darkens any page that doesn't declare a scheme — a light app will render dark/inverted on the device while looking fine on a phone. Use `light only` or `dark only` to match your design. Declare it in CSS too: `:root{color-scheme: light only}`.
+
 ```css
 html,body{margin:0;height:100%;background:#000;overflow:hidden;
   touch-action:manipulation;user-select:none;-webkit-user-select:none}
