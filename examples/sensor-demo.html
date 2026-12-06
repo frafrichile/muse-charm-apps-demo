@@ -42,12 +42,16 @@
      dead space LEFT of the notch and the sensor status in the dead space
      RIGHT of it (y 0-64 beside the camera zone), so neither covers data. */
   header{position:absolute;inset:0;pointer-events:none}
-  /* Notch-side elements are JUSTIFIED TO THE NOTCH: each is anchored at the
-     notch's edge and its content extends OUTWARD toward its screen edge.
-     Anchoring them at the screen edges instead leaves short content stranded
-     far from the notch and long content clipped at the curve. */
-  #kicker{position:absolute;right:332px;top:22px;width:136px;text-align:right;font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--amber);text-transform:uppercase;line-height:1.25}
-  #liveDot{position:absolute;left:332px;top:22px}
+  /* Notch-side elements are JUSTIFIED TO THE NOTCH: each is anchored just
+     12-18px in from where the notch border runs at that height (the
+     teardrop's edges are ~x185 / ~x295 at y 22-38, so the anchors are
+     x168 / x312) and its content extends OUTWARD toward its screen edge.
+     Anchoring at the keep-clear box edges (160/320) sits too far from the
+     actual notch; anchoring at the screen edges clips at the curve.
+     Alternative: centre the element in its side section (screen edge to
+     notch border) when it clears the corner curve at that height. */
+  #kicker{position:absolute;right:312px;top:22px;width:136px;text-align:right;font-size:13px;font-weight:700;letter-spacing:.14em;color:var(--amber);text-transform:uppercase;line-height:1.25}
+  #liveDot{position:absolute;left:312px;top:22px}
   #liveDot{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--dim)}
   #liveDot i{width:11px;height:11px;border-radius:50%;background:#556;display:block}
   #liveDot.on i{background:var(--green);box-shadow:0 0 10px var(--green)}
