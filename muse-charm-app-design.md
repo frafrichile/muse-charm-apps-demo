@@ -353,7 +353,7 @@ Observed on device: a Web Audio app played at **100% regardless of the device vo
   var master = ac.createGain(); master.gain.value = masterVol; master.connect(ac.destination);
   // every tone/noise gain node connects to `master`, not `ac.destination`
   ```
-- **Default the master low: 0.4 (40%)** — full volume on a small speaker at close range is harsh, and the user cannot turn it down with the device buttons.
-- **Ship an in-app volume slider (0–100%) plus a mute toggle.** The slider is the user's only volume control inside your app, so it must exist and be reachable (≥48px target).
+- **Default the master low: 0.4 (40%)** — full volume on a small speaker at close range is harsh. The other shipped apps do the equivalent by capping per-sound gains low (Sensor Playground peaks ~0.22; Fidget originally ran 0.32 layered tone+noise straight to the output, which is why it stood out as blasting).
+- **No in-app volume slider needed** (owner's call, Dec 6, 2026): the pattern that works across the other Charm apps is simply keeping levels modest under a fixed master gain, plus a sound on/off toggle. A slider is optional, not required — don't add one unasked.
 - Per-sound gains (e.g. 0.10 tick, 0.32 pop) are *relative* levels under the master — keep them modest and let the master do the scaling.
 - Create/resume the AudioContext inside a user gesture (the first-touch pattern again), or sounds will silently not play.
