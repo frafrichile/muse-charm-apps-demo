@@ -9,7 +9,7 @@ This repo is the short, practical version of everything learned building real ap
 ## Quick start
 
 1. **Read the 5 numbers below.** That's 90% of fitting the screen.
-2. **Open an example** — [`examples/calculator.html`](examples/calculator.html) (clean layout, no sensors), [`examples/sensor-demo.html`](examples/sensor-demo.html) (sensors done right — five pages now, including a Spin pinwheel driven by the gyroscope), or [`examples/fidget.html`](examples/fidget.html) (a real shipped app: vibration, Web Audio done right, and a light design that survives the Charm's locked dark mode). All are single self-contained HTML files: open in a browser, or load as a Muse Space.
+2. **Open an example** — [`examples/calculator.html`](examples/calculator.html) (clean layout, no sensors), [`examples/sensor-demo.html`](examples/sensor-demo.html) (sensors done right — six pages now, including a Spin pinwheel driven by the gyroscope and a tilt-theremin Sound Wave page), or [`examples/fidget.html`](examples/fidget.html) (a real shipped app: vibration, Web Audio done right, and a light design that survives the Charm's locked dark mode). All are single self-contained HTML files: open in a browser, or load as a Muse Space.
 3. **Building with an AI agent?** Point it at [`AGENTS.md`](AGENTS.md) in this repo. It contains the full spec and tells the agent to save it as a skill.
 4. **Full spec:** [`muse-charm-app-design.md`](muse-charm-app-design.md) — every measurement, the notch path formula, sensor code, and a pre-ship checklist.
 
