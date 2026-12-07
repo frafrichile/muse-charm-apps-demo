@@ -1,5 +1,7 @@
 # Muse Charm Apps — Demo & Design Guide
 
+![Muse Charm Apps — Sensor Demo, Example Calculator, and Fidget running on the device](assets/readme-banner.png)
+
 Build full-screen apps ("Spaces") that actually fit the **Muse Charm**: a 2″ round-cornered AMOLED you wear, with a camera cutout at the top and a touch-only WebView.
 
 This repo is the short, practical version of everything learned building real apps on the device — screen geometry, safe zones, the notch, and the sensor quirks that will waste your afternoon if you don't know them first.
