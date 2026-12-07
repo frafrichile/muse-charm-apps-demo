@@ -277,16 +277,33 @@ const isLive = () => fresh(accelT); // check every frame
 // timers are throttled in this WebView, rAF is not while the page paints.
 ```
 
-### Deriving pitch & roll (do this, not orientation beta/gamma)
+### Pitch & roll: complementary filter over accel + gyro (do this, not orientation beta/gamma)
+
+**Confirmed on device Dec 6, 2026:** a complementary filter beat accel-only pitch/roll — in a Hold Still test the filtered values had **4.0° less jitter** than the accel-only values, and alpha **0.90** felt best. Accel-only is absolute but noisy (every hand tremor lands in the angle); pure gyro integration is smooth but drifts; the filter blends them — gyro integrates between readings, the accel gravity angle continuously pulls it back to true.
+
+Step 1 — the accel gravity angles are the filter's **correction input only** (they are no longer the output):
 
 ```js
-// From the accelerometer gravity vector — smooth in both axes:
-pitch = Math.atan2(ay, Math.sqrt(ax*ax + az*az)) * 180/Math.PI;
-roll  = Math.atan2(ax, Math.sqrt(ay*ay + az*az)) * 180/Math.PI;
+accelPitch = Math.atan2(ay, Math.sqrt(ax*ax + az*az)) * 180/Math.PI;
+accelRoll  = Math.atan2(ax, Math.sqrt(ay*ay + az*az)) * 180/Math.PI;
 ```
-**Never use `roll = atan2(ax, az)`** — it snaps between ±90° whenever `az` crosses zero, which is the normal upright case. The bubble/theremin will jump edge-to-edge. The magnitude form above is the fix, and one shared `roll()` should feed every page that needs it.
 
-Yaw-only orientation readings must **not** suppress derived tilt. Only a reading that actually carries beta/gamma may override the derivation, and only briefly (~1s).
+Step 2 — **initialise the filter from the accel angles on the first reading**, then on each gyro reading (gyro converted to °/s, `dt` in seconds, clamped):
+
+```js
+var alphaP = Math.abs(accelPitch - filtPitch) > 6 ? 0.80 : 0.90;
+var alphaR = Math.abs(accelRoll  - filtRoll ) > 6 ? 0.80 : 0.90;
+filtPitch = alphaP * (filtPitch + (-gyro.x) * dt) + (1 - alphaP) * accelPitch;
+filtRoll  = alphaR * (filtRoll  + ( gyro.y) * dt) + (1 - alphaR) * accelRoll;
+```
+
+- **Pitch gyro sign is −1 (`-gyro.x`); roll is `gyro.y` with sign +.** With the wrong pitch sign the filter integrates away from the true angle while you tilt: the symptom is pitch lagging more than roll, with the accel-vs-filter difference spiking big during the motion and only settling back once the new angle is held. With the sign flipped, the difference stays small during motion (confirmed on device Dec 6, 2026).
+- **Adaptive catch-up:** per axis, when `|accel − filtered| > 6°` the effective alpha drops to **0.80** for that update, so the filter settles fast after a move instead of creeping back; at or below 6° use alpha **0.90**.
+- One shared filtered `pitch()` / `roll()` should feed every page that needs tilt.
+
+**Never use `roll = atan2(ax, az)`** — it snaps between ±90° whenever `az` crosses zero, which is the normal upright case. The bubble/theremin will jump edge-to-edge. The magnitude form above is the fix for the correction input.
+
+Yaw-only orientation readings must **not** suppress the filtered tilt. Only a reading that actually carries beta/gamma may override it, and only briefly (~1s).
 
 ### Shake detection
 
@@ -320,13 +337,13 @@ For edge-hugging graphics, a hidden panel can adjust `--corner` (144), frame wid
 - [ ] Type floors met (13 / 17 / 28 / 48px); tap targets ≥48px
 - [ ] Gestures use single tap, double tap, or long-press (page set up with zoom disabled, per §2)
 - [ ] Corner-clipped preview (`clip-path:inset(0 round 144px)`) screenshotted and clean
-- [ ] If sensors used: Start Sensors button present on every view, hides on fresh readings, pitch/roll derived from accelerometer
+- [ ] If sensors used: Start Sensors button present on every view, hides on fresh readings, pitch/roll from the complementary filter (accel + gyro, alpha 0.90)
 - [ ] Tested on the real device for colour shift and fit — laptop preview is not proof
 
 ## 9. Example apps in this repo
 
 - `examples/calculator.html` — clean modern calculator. No sensors. Shows safe box, keypad sizing, tabular numbers, frame-free layout.
-- `examples/sensor-demo.html` — 4-page sensor demo (Tilt, Gyro/Shake, Touch, Battery). Shows the Start Sensors pattern, Generic Sensor API at 60Hz, derived pitch/roll, and freshness-based liveness.
+- `examples/sensor-demo.html` — 4-page sensor demo (Tilt, Gyro/Shake, Touch, Battery). Shows the Start Sensors pattern, Generic Sensor API at 60Hz, complementary-filter pitch/roll, and freshness-based liveness.
 
 ## Colour scheme — the Charm WebView auto-darkens light pages (learned Dec 6, 2026)
 

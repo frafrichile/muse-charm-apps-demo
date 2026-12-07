@@ -17,9 +17,15 @@
      Once readings are fresh, it fades out. Show it on every page.
   3. Liveness = freshness (reading within 2s), never a one-time latch.
      A watchdog driven by requestAnimationFrame restarts stalled feeds.
-  4. Pitch/roll are DERIVED from the accelerometer gravity vector.
+  4. Pitch/roll come from a COMPLEMENTARY FILTER over accel + gyro
+     (confirmed on device Dec 6, 2026: 4.0° less jitter than accel-only).
+     The accel gravity angles are the filter's correction input:
+     pitch = atan2(ay, sqrt(ax^2+az^2)), roll = atan2(ax, sqrt(ay^2+az^2))
+     — never atan2(ax, az). The gyro integrates between corrections
+     (alpha 0.90; pitch uses gyro.x with sign -1, roll gyro.y with +;
+     if |accel - filtered| > 6° the effective alpha drops to 0.80 for
+     that update so the filter catches up fast after a move).
      The Charm's orientation sensor streams yaw only.
-     roll = atan2(ax, sqrt(ay^2+az^2)) — never atan2(ax, az).
   5. Battery via navigator.getBattery() — no permission, no start.
 
   Pages: 1 Tilt (bubble level) · 2 Spin (gyro pinwheel) · 3 Motion (gyro + shake) · 4 Touch · 5 Battery
@@ -266,6 +272,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault();});
 
 /* ---- sensor state ---- */
 var S={ax:0,ay:0,az:9.8,gx:0,gy:0,gz:0,alpha:0,beta:0,gamma:0,mag:9.8,peak:9.8,
+  accBeta:0,accGamma:0,filtInit:false,filtT:0,
   hasTilt:false,accelT:0,gyroT:0,orientT:0,orientRealT:0,tiltT:0,started:false,blocked:false,
   motionCount:0,orientCount:0,hzM:0,hzO:0,
   diag:{accel:{st:'off',err:''},gyro:{st:'off',err:''},orient:{st:'off',err:''}}};
@@ -278,22 +285,48 @@ function stamp(src){var n=performance.now();
   if(src==='accel'){S.accelT=n;S.motionCount++;}
   if(src==='gyro'){S.gyroT=n;}
   if(src==='orient'){S.orientT=n;S.orientCount++;}}
-function deriveTilt(){ // pitch/roll from gravity — orientation gives yaw only on Charm
+/* Pitch/roll: complementary filter over accel + gyro (confirmed on
+   device Dec 6, 2026 — 4.0° less Hold-Still jitter than accel-only,
+   alpha 0.90 felt best). The accel gravity angles below are ONLY the
+   filter's correction input; S.beta/S.gamma hold the FILTERED values
+   every page consumes via pitch()/roll(). Gyro integrates between
+   corrections: pitch rate is gyro.x with sign -1 (the + sign made pitch
+   lag, with the accel/filter difference spiking during a tilt and only
+   settling once the new angle was held — Joshua confirmed the flipped
+   sign keeps the difference small), roll rate is gyro.y with sign +.
+   Per axis, when |accel - filtered| > 6° the effective alpha drops to
+   0.80 for that update so the filter catches up fast after a move.
+   Orientation gives yaw only on the Charm, so it never supplies tilt. */
+var FILT_ALPHA=0.90,FILT_CATCHUP=0.80;
+function accelPitch(){return Math.atan2(S.ay,Math.sqrt(S.ax*S.ax+S.az*S.az))*180/Math.PI;}
+function accelRoll(){return Math.atan2(S.ax,Math.sqrt(S.ay*S.ay+S.az*S.az))*180/Math.PI;}
+function deriveTilt(){ // accel reading: refresh the correction input; init the filter from it on first reading
   if(performance.now()-S.orientRealT<1000)return;
-  S.beta=Math.atan2(S.ay,Math.sqrt(S.ax*S.ax+S.az*S.az))*180/Math.PI;
-  S.gamma=Math.atan2(S.ax,Math.sqrt(S.ay*S.ay+S.az*S.az))*180/Math.PI;
+  S.accBeta=accelPitch();S.accGamma=accelRoll();
+  if(!S.filtInit){S.beta=S.accBeta;S.gamma=S.accGamma;S.filtInit=true;}
+  else if(!fresh(S.gyroT)){ // no gyro to integrate with: correction-only blend so tilt never freezes
+    var aP=Math.abs(S.accBeta-S.beta)>6?FILT_CATCHUP:FILT_ALPHA;
+    var aR=Math.abs(S.accGamma-S.gamma)>6?FILT_CATCHUP:FILT_ALPHA;
+    S.beta=aP*S.beta+(1-aP)*S.accBeta;S.gamma=aR*S.gamma+(1-aR)*S.accGamma;}
   S.hasTilt=true;S.tiltT=performance.now();S.orientCount++;}
 function noteAccel(x,y,z){if(x!=null)S.ax=x;if(y!=null)S.ay=y;if(z!=null)S.az=z;stamp('accel');deriveTilt();
   var m=Math.sqrt(S.ax*S.ax+S.ay*S.ay+S.az*S.az);S.mag=m;if(m>S.peak)S.peak=m;detectShake(m);}
-function noteGyro(x,y,z){if(x!=null)S.gx=x;if(y!=null)S.gy=y;if(z!=null)S.gz=z;if(x!=null||y!=null||z!=null)stamp('gyro');}
+function noteGyro(x,y,z){if(x!=null)S.gx=x;if(y!=null)S.gy=y;if(z!=null)S.gz=z;if(x==null&&y==null&&z==null)return;stamp('gyro');
+  if(!S.filtInit||!fresh(S.accelT))return;
+  var now=performance.now(),dt=S.filtT?Math.min(0.1,Math.max(0,(now-S.filtT)/1000)):0;S.filtT=now;
+  var aP=Math.abs(S.accBeta-S.beta)>6?FILT_CATCHUP:FILT_ALPHA;
+  var aR=Math.abs(S.accGamma-S.gamma)>6?FILT_CATCHUP:FILT_ALPHA;
+  S.beta=aP*(S.beta+(-S.gx)*dt)+(1-aP)*S.accBeta;   // pitch: gyro.x, sign -1
+  S.gamma=aR*(S.gamma+(S.gy)*dt)+(1-aR)*S.accGamma; // roll: gyro.y, sign +
+  S.hasTilt=true;S.tiltT=now;}
 function noteOrient(a,b,g){
   if(b!=null||g!=null)S.orientRealT=performance.now(); // yaw-only must NOT suppress derived tilt
   if(a!=null)S.alpha=a;
   if(b!=null){S.beta=b;S.hasTilt=true;S.tiltT=performance.now();}
   if(g!=null){S.gamma=g;S.hasTilt=true;S.tiltT=performance.now();}
   stamp('orient');}
-function pitch(){if(S.hasTilt&&fresh(S.tiltT))return S.beta;if(fresh(S.accelT))return Math.atan2(S.ay,Math.sqrt(S.ax*S.ax+S.az*S.az))*180/Math.PI;return 0;}
-function roll(){if(S.hasTilt&&fresh(S.tiltT))return S.gamma;if(fresh(S.accelT))return Math.atan2(S.ax,Math.sqrt(S.ay*S.ay+S.az*S.az))*180/Math.PI;return 0;}
+function pitch(){if(S.hasTilt&&fresh(S.tiltT))return S.beta;if(fresh(S.accelT))return accelPitch();return 0;}
+function roll(){if(S.hasTilt&&fresh(S.tiltT))return S.gamma;if(fresh(S.accelT))return accelRoll();return 0;}
 function fmt(n,d){return(n===null||n===undefined||isNaN(n))?'–':Number(n).toFixed(d);}
 
 /* drain early legacy buffer once per frame */
@@ -474,7 +507,7 @@ function render(now){
     else if(Math.abs(p)>=8||Math.abs(r)>=8)levelPulsed=false;
     document.getElementById('steadyTxt').textContent=steady>3?'🎉 Rock steady '+steady.toFixed(1)+'s!':centred?'Steady '+steady.toFixed(1)+'s — hold it…':'Tilt to roll the bubble home';
     document.getElementById('rawAccel').innerHTML='x <b>'+fmt(S.ax,1)+'</b> · y <b>'+fmt(S.ay,1)+'</b> · z <b>'+fmt(S.az,1)+'</b>';
-    var dg=S.diag,oSt=dg.orient.st;if(oSt!=='yaw only'&&S.hasTilt&&fresh(S.tiltT))oSt='derived';
+    var dg=S.diag,oSt=dg.orient.st;if(oSt!=='yaw only'&&S.hasTilt&&fresh(S.tiltT))oSt='filtered';
     var line='<span class="dcell">accel <b>'+dg.accel.st+'</b>'+(dg.accel.err?'<span style="color:#ff6b6b">'+shortErr(dg.accel.err)+'</span>':'')+'</span>'
       +'<span class="dcell">gyro <b>'+dg.gyro.st+'</b>'+(dg.gyro.err?'<span style="color:#ff6b6b">'+shortErr(dg.gyro.err)+'</span>':'')+'</span>'
       +'<span class="dcell">tilt <b>'+oSt+'</b>'+(dg.orient.err?'<span style="color:#ff6b6b">'+shortErr(dg.orient.err)+'</span>':'')+'</span>';
