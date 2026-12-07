@@ -6,14 +6,14 @@ Build full-screen apps ("Spaces") that actually fit the **Muse Charm**: a 2″ r
 
 This repo is the short, practical version of everything learned building real apps on the device — screen geometry, safe zones, the notch, and the sensor quirks that will waste your afternoon if you don't know them first.
 
-## Start building
+## Quick Start
 
-**1. Send your Muse the link to this repo**
-**2. Tell your Muse: "Build me a Muse Charm app........"**
+1. **Send your Muse the link to this repo**
+2. **Tell your Muse: "Build me a Muse Charm app........"**
 
 ![Muse Charm safe zones](assets/safe-zones.png)
 
-## Quick start
+## Start Building
 
 1. **Read the 5 numbers below.** That's 90% of fitting the screen.
 2. **Open an example** — [`examples/calculator.html`](examples/calculator.html) (clean layout, no sensors), [`examples/sensor-demo.html`](examples/sensor-demo.html) (sensors done right — six pages now, including a Spin pinwheel driven by the gyroscope and a tilt-theremin Sound Wave page), or [`examples/fidget.html`](examples/fidget.html) (a real shipped app: vibration, Web Audio done right, and a light design that survives the Charm's locked dark mode). All are single self-contained HTML files: open in a browser, or load as a Muse Space.
