@@ -107,7 +107,8 @@
   #touchStrip{margin-top:8px;height:40px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:999px;font-size:17px;font-weight:600;color:var(--dim)}
   #touchStrip b{color:var(--amber)}
 
-  #waveCanvas{width:100%;height:176px;flex:none;background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-top:10px}
+  #waveCanvas{width:100%;height:140px;flex:none;background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-top:10px}
+  .hint.big{font-size:21px;margin-top:10px}
 
   /* Battery page: the ring graph and the three stat bars sit as one
      centred group — ring centred in the row, bars alongside it. */
@@ -189,7 +190,7 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
       </div>
     </div>
     <div class="hint">Twirl the Charm flat in your hand — the wheel follows your spin</div>
-    <div class="raw"><div class="rlab">Gyroscope · °/s</div>
+    <div class="raw rawCenter"><div class="rlab">Gyroscope · °/s</div>
       <div class="rvals num" id="rawSpin">z <b>–</b></div></div>
   </section>
 
@@ -209,7 +210,7 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
     <div id="shakeCount" class="num">0</div>
     <div class="hint">shakes — shake the Charm!</div>
     <div id="meterOuter"><div id="meterFill"></div></div>
-    <div class="raw"><div class="rlab">Gyroscope · °/s</div>
+    <div class="raw rawCenter"><div class="rlab">Gyroscope · °/s</div>
       <div class="rvals num" id="rawGyro">α <b>–</b> · β <b>–</b> · γ <b>–</b></div></div>
   </section>
 
@@ -225,8 +226,8 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
       <div class="stat" style="flex:1"><div class="v num" id="noteV">–</div><div class="l">Note</div></div>
       <div class="stat" style="flex:1"><div class="v num" id="volV">0%</div><div class="l">Volume</div></div>
     </div>
-    <canvas id="waveCanvas" width="384" height="176"></canvas>
-    <div class="hint">↔ pitch · ↑ louder · ↓ quieter</div>
+    <canvas id="waveCanvas" width="384" height="140"></canvas>
+    <div class="hint big">↔ pitch · ↑ quieter · ↓ louder</div>
     <div class="raw"><div class="rlab">Tilt theremin</div>
       <div class="rvals" id="thereminState">plays while this page is open</div></div>
   </section>
@@ -246,7 +247,7 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
         <div class="mini"><div class="v num" id="hzOrient">0 Hz</div><div class="l">Tilt feed</div></div>
       </div>
     </div>
-    <div class="raw"><div class="rlab">Battery API raw</div>
+    <div class="raw rawCenter"><div class="rlab">Battery API raw</div>
       <div class="rvals num" id="rawBatt">level <b>–</b> · charging <b>–</b></div></div>
   </section>
 
@@ -516,8 +517,9 @@ function render(now){
   if(cur===3){sizeCanvas();tctx.save();tctx.globalCompositeOperation='destination-out';tctx.fillStyle='rgba(0,0,0,0.045)';tctx.fillRect(0,0,touchCanvas.width,touchCanvas.height);tctx.restore();}
   if(cur===4&&theremin){
     var tr=Math.max(-45,Math.min(45,r)),freq=130*Math.pow(2,((tr+45)/90)*2.5);
-    // Volume follows tip direction: tip up = louder, tip down = quieter
-    var vol=Math.max(0,Math.min(1,0.5+p/90));
+    // Volume follows tip direction (flipped at Joshua's word): tip up =
+    // quieter, tip down = louder
+    var vol=Math.max(0,Math.min(1,0.5-p/90));
     var acT=audioCtx.currentTime;
     theremin.osc.frequency.setTargetAtTime(freq,acT,0.05);
     theremin.gain.gain.setTargetAtTime(vol*0.22,acT,0.06);
