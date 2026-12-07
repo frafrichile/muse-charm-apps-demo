@@ -108,7 +108,7 @@
   #touchStrip b{color:var(--amber)}
 
   #waveCanvas{width:100%;height:140px;flex:none;background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-top:10px}
-  .hint.big{font-size:21px;margin-top:10px}
+  .hint.big{font-size:24px;font-weight:800;margin-top:auto;margin-bottom:auto;text-align:center}
 
   /* Battery page: the ring graph and the three stat bars sit as one
      centred group — ring centred in the row, bars alongside it. */
@@ -227,7 +227,7 @@ addEventListener('deviceorientation',function(e){if(e.alpha===null&&e.beta===nul
       <div class="stat" style="flex:1"><div class="v num" id="volV">0%</div><div class="l">Volume</div></div>
     </div>
     <canvas id="waveCanvas" width="384" height="140"></canvas>
-    <div class="hint big">↔ pitch · ↑ quieter · ↓ louder</div>
+    <div class="hint big">↔ pitch · ↑ louder · ↓ quieter</div>
   </section>
 
   <section class="page" data-title="Battery" data-kicker="Battery">
