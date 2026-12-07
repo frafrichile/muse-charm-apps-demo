@@ -6,6 +6,11 @@ Build full-screen apps ("Spaces") that actually fit the **Muse Charm**: a 2″ r
 
 This repo is the short, practical version of everything learned building real apps on the device — screen geometry, safe zones, the notch, and the sensor quirks that will waste your afternoon if you don't know them first.
 
+## Start building
+
+**1. Send your Muse the link to this repo**
+**2. Tell your Muse: "Build me a Muse Charm app........"**
+
 ![Muse Charm safe zones](assets/safe-zones.png)
 
 ## Quick start
