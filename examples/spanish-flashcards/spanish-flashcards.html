@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<meta name="color-scheme" content="dark only" />
+<link rel="icon" href="data:," />
+<title>Spanish Flashcards</title>
+<style>
+  :root{ color-scheme: dark only; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; background:#000; overflow:hidden;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #stage{ position:fixed; left:50%; top:50%; width:480px; height:480px; overflow:hidden;
+    background:#000; transform-origin:center center; }
+  #stage.clipped{ clip-path: inset(0 round 144px); }
+
+  /* Safe box: x 48–432, y 48–432. Camera keep-clear x176–304 y0–64 stays empty. */
+  .topbar{ position:absolute; left:48px; right:48px; top:64px; height:40px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  #levelChip{ height:40px; min-height:40px; padding:0 14px; border-radius:20px; border:2px solid #F59E0B;
+    background:#1C1917; color:#FBBF24; font-family:inherit; font-size:17px; font-weight:800; cursor:pointer;
+    display:flex; align-items:center; gap:7px; }
+  #levelChip:active{ background:#292524; transform:scale(.97); }
+  #levelChip svg{ width:16px; height:16px; flex:none; }
+  .counter{ font-size:20px; font-weight:800; color:#E7E5E4; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .counter .dim{ color:#78716C; font-weight:600; }
+
+  /* Card */
+  .card-wrap{ position:absolute; left:48px; right:48px; top:112px; height:196px; perspective:900px; }
+  .card{ position:relative; width:100%; height:100%; cursor:pointer;
+    transform-style:preserve-3d; transition:transform .45s cubic-bezier(.2,.7,.3,1); }
+  .card.flipped{ transform: rotateY(180deg); }
+  .face{ position:absolute; inset:0; border-radius:28px; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px 20px; text-align:center; overflow:hidden; }
+  .face.front{ background:#1C1917; border:2px solid #44403C; }
+  .face.back{ background:#292524; border:2px solid #F59E0B; transform: rotateY(180deg); }
+  .kicker{ font-size:13px; font-weight:800; letter-spacing:.16em; color:#A8A29E; margin-bottom:6px; }
+  .face.back .kicker{ color:#FBBF24; }
+  .hero{ font-weight:900; color:#FFF7ED; line-height:1.12; word-break:break-word; }
+  .phonetic{ margin-top:9px; font-size:21px; font-weight:700; color:#FBBF24; letter-spacing:.02em; line-height:1.15; }
+  .meaning{ font-weight:900; color:#FFF7ED; line-height:1.12; }
+  .hint{ margin-top:8px; font-size:17px; font-weight:600; color:#D6D3D1; line-height:1.25; }
+  .tap-hint{ margin-top:9px; font-size:13px; font-weight:600; color:#78716C; letter-spacing:.06em; }
+
+  /* Speaker */
+  .speak-row{ position:absolute; left:48px; right:48px; top:316px; height:60px;
+    display:flex; align-items:center; justify-content:center; gap:14px; }
+  #speakBtn{ width:60px; height:60px; min-width:60px; border-radius:50%; border:none; cursor:pointer;
+    background:#F59E0B; color:#1C1917; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 20px rgba(245,158,11,.35); }
+  #speakBtn:active{ transform:scale(.94); }
+  #speakBtn.playing{ background:#FBBF24; }
+  #speakBtn svg{ width:30px; height:30px; }
+  .speak-label{ font-size:17px; font-weight:700; color:#D6D3D1; }
+
+  /* Bottom nav — inside safe box, targets ≥52px */
+  .nav{ position:absolute; left:48px; right:48px; top:376px; height:56px;
+    display:flex; gap:10px; }
+  .nav button{ flex:1; height:56px; min-height:56px; border-radius:18px; border:2px solid #44403C;
+    background:#1C1917; color:#FFF7ED; font-family:inherit; font-size:19px; font-weight:800; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:6px; }
+  .nav button:active{ background:#292524; transform:scale(.97); }
+  .nav button.shuffle{ flex:0 0 64px; font-size:24px; }
+  .nav button svg{ width:22px; height:22px; flex:none; }
+
+  /* Level-complete toast */
+  #toast{ position:absolute; left:64px; right:64px; top:196px; padding:16px 18px; border-radius:20px;
+    background:#F59E0B; color:#1C1917; font-size:19px; font-weight:800; text-align:center; line-height:1.3;
+    opacity:0; pointer-events:none; transform:scale(.92); transition:opacity .25s, transform .25s; z-index:5; }
+  #toast.show{ opacity:1; transform:scale(1); }
+
+  /* Level picker overlay */
+  #picker{ position:absolute; inset:0; background:rgba(0,0,0,.96); z-index:10; display:none; }
+  #picker.open{ display:block; }
+  .picker-head{ position:absolute; left:48px; right:48px; top:60px; height:48px;
+    display:flex; align-items:center; justify-content:space-between; }
+  .picker-title{ font-size:24px; font-weight:900; color:#FFF7ED; }
+  #closePicker{ width:48px; height:48px; min-width:48px; border-radius:50%; border:2px solid #44403C;
+    background:#1C1917; color:#FFF7ED; font-size:22px; font-weight:800; cursor:pointer; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; }
+  #closePicker:active{ background:#292524; }
+  .picker-grid{ position:absolute; left:48px; right:48px; top:116px;
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .lvl{ height:50px; min-height:50px; border-radius:16px; border:2px solid #44403C; background:#1C1917;
+    color:#FFF7ED; font-family:inherit; cursor:pointer; padding:0 12px;
+    display:flex; align-items:center; gap:8px; text-align:left; }
+  .lvl:active{ background:#292524; transform:scale(.98); }
+  .lvl .num{ font-size:20px; font-weight:900; color:#FBBF24; font-variant-numeric:tabular-nums; flex:none; }
+  .lvl .nm{ font-size:16px; font-weight:800; line-height:1.1; flex:1; }
+  .lvl .st{ font-size:17px; font-weight:900; color:#FBBF24; flex:none; display:flex; align-items:center; }
+  .lvl .st svg{ width:18px; height:18px; }
+  .lvl.current{ border-color:#F59E0B; background:#292524; }
+  .lvl.done .num{ color:#A3E635; }
+  .picker-tip{ position:absolute; left:56px; right:56px; top:404px; font-size:14px; font-weight:600;
+    color:#A8A29E; text-align:center; line-height:1.35; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="topbar">
+    <button id="levelChip" aria-label="Choose a level">
+      <span id="chipText">Nivel 1</span>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 10l6 6 6-6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="counter"><span id="cur">1</span> <span class="dim">/ <span id="tot">24</span></span></div>
+  </div>
+
+  <div class="card-wrap">
+    <div class="card" id="card" role="button" aria-label="Flashcard. Tap to flip.">
+      <div class="face front">
+        <div class="kicker" id="kickerFront">NIVEL 1 · BÁSICOS</div>
+        <div class="hero" id="heroWord">hola</div>
+        <div class="phonetic" id="phoneticFront">OH-lah</div>
+        <div class="tap-hint">TAP CARD TO FLIP</div>
+      </div>
+      <div class="face back">
+        <div class="kicker">ENGLISH</div>
+        <div class="meaning" id="meaning">hello</div>
+        <div class="phonetic" id="phoneticBack">OH-lah</div>
+        <div class="hint" id="hint"></div>
+        <div class="tap-hint">TAP CARD TO FLIP BACK</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="speak-row">
+    <button id="speakBtn" aria-label="Hear it spoken">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="speak-label" id="speakLabel">Tap to hear it</div>
+  </div>
+
+  <div class="nav">
+    <button id="prevBtn" aria-label="Previous card">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Prev
+    </button>
+    <button id="shuffleBtn" class="shuffle" aria-label="Shuffle this level">⤨</button>
+    <button id="nextBtn" aria-label="Next card">
+      Next
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <div id="toast" role="status"></div>
+
+  <div id="picker" aria-label="Level picker">
+    <div class="picker-head">
+      <div class="picker-title">Elige tu nivel</div>
+      <button id="closePicker" aria-label="Close level picker">✕</button>
+    </div>
+    <div class="picker-grid" id="pickerGrid"></div>
+    <div class="picker-tip">Francisco's way: write down what YOU want to say, then say it out loud here.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  function C(es,en,ph,hint,file){ return {es:es,en:en,ph:ph,hint:hint||"",file:file}; }
+  function L(num,theme,cards){ return {num:num,theme:theme,cards:cards}; }
+  function F(l,c){ return "assets/l"+l+"c"+(c<10?"0":"")+c+".mp3"; }
+
+  var LEVELS = [
+    L(1,"BÁSICOS",[
+      C("hola","hello","OH-lah","","assets/w01.mp3"),
+      C("buenos días","good morning","BWEH-nohs DEE-ahs","","assets/w02.mp3"),
+      C("buenas tardes","good afternoon","BWEH-nahs TAR-dehs","","assets/w03.mp3"),
+      C("buenas noches","good night","BWEH-nahs NOH-chehs","","assets/w04.mp3"),
+      C("gracias","thank you","GRAH-see-ahs","","assets/w05.mp3"),
+      C("por favor","please","por fah-VOR","","assets/w06.mp3"),
+      C("sí","yes","see","","assets/w07.mp3"),
+      C("no","no","noh","","assets/w08.mp3"),
+      C("adiós","goodbye","ah-dee-OHS","","assets/w09.mp3"),
+      C("amigo","friend","ah-MEE-goh","","assets/w10.mp3"),
+      C("agua","water","AH-gwah","","assets/w11.mp3"),
+      C("comida","food","koh-MEE-dah","","assets/w12.mp3"),
+      C("casa","house","KAH-sah","","assets/w13.mp3"),
+      C("familia","family","fah-MEE-lee-ah","","assets/w14.mp3"),
+      C("amor","love","ah-MOR","","assets/w15.mp3"),
+      C("feliz","happy","feh-LEES","","assets/w16.mp3"),
+      C("perro","dog","PEH-rroh","","assets/w17.mp3"),
+      C("gato","cat","GAH-toh","","assets/w18.mp3"),
+      C("sol","sun","sohl","","assets/w19.mp3"),
+      C("luna","moon","LOO-nah","","assets/w20.mp3"),
+      C("libro","book","LEE-broh","","assets/w21.mp3"),
+      C("escuela","school","ehs-KWEH-lah","","assets/w22.mp3"),
+      C("¿cómo estás?","how are you?","KOH-moh ehs-TAHS","","assets/w23.mp3"),
+      C("muy bien","very good","mwee bee-EN","","assets/w24.mp3")
+    ]),
+    L(2,"SALUDOS",[
+      C("¿Qué tal?","How's it going?","keh TAHL","A casual hello with friends.",F(2,1)),
+      C("¿Cómo te llamas?","What's your name?","KOH-moh teh YAH-mahs","When you meet someone new.",F(2,2)),
+      C("Me llamo…","My name is…","meh YAH-moh","Say it, then add your name.",F(2,3)),
+      C("Mucho gusto.","Nice to meet you.","MOO-choh GOOS-toh","Right after introductions.",F(2,4)),
+      C("¿De dónde eres?","Where are you from?","deh DOHN-deh EH-rehs","Friendly small talk.",F(2,5)),
+      C("Soy de Chile.","I'm from Chile.","soy deh CHEE-leh","Answer with your home country.",F(2,6)),
+      C("¿Y tú?","And you?","ee TOO","Throw a question back politely.",F(2,7)),
+      C("Te presento a mi amigo.","Let me introduce my friend.","teh preh-SEHN-toh ah mee ah-MEE-goh","When introducing someone else.",F(2,8)),
+      C("Hasta luego.","See you later.","AHS-tah LWEH-goh","A casual goodbye.",F(2,9)),
+      C("Cuídate.","Take care.","KWEE-dah-teh","A warm goodbye to a friend.",F(2,10)),
+      C("¿Hablas inglés?","Do you speak English?","AH-blahs een-GLEHS","When you're stuck for a word.",F(2,11)),
+      C("Hablo un poco de español.","I speak a little Spanish.","AH-bloh oon POH-koh deh ehs-pah-NYOHL","An honest, friendly opener.",F(2,12))
+    ]),
+    L(3,"PREGUNTAS",[
+      C("¿Qué es esto?","What is this?","keh ehs EHS-toh","Point and ask, anywhere.",F(3,1)),
+      C("¿Cuánto cuesta?","How much does it cost?","KWAHN-toh KWEHS-tah","At any shop or market.",F(3,2)),
+      C("¿Dónde está el baño?","Where is the bathroom?","DOHN-deh ehs-TAH ehl BAH-nyoh","The most useful question ever.",F(3,3)),
+      C("¿Qué hora es?","What time is it?","keh OH-rah ehs","Ask anyone, anytime.",F(3,4)),
+      C("¿Entiendes?","Do you understand?","ehn-tee-EHN-dehs","Check you're following along.",F(3,5)),
+      C("No entiendo.","I don't understand.","noh ehn-tee-EHN-doh","Say it freely — people will help.",F(3,6)),
+      C("¿Puedes repetir, por favor?","Can you repeat, please?","PWEH-dehs reh-peh-TEER por fah-VOR","When it went by too fast.",F(3,7)),
+      C("Más despacio, por favor.","Slower, please.","mahs dehs-PAH-see-oh por fah-VOR","Ask speakers to slow down.",F(3,8)),
+      C("¿Cómo se dice…?","How do you say…?","KOH-moh seh DEE-seh","Add the English word after it.",F(3,9)),
+      C("¿Qué significa?","What does it mean?","keh seeg-nee-FEE-kah","When a word is new to you.",F(3,10)),
+      C("Claro que sí.","Of course.","KLAH-roh keh SEE","A warm, easy yes.",F(3,11)),
+      C("Tal vez.","Maybe.","tahl VEHS","When you're not sure yet.",F(3,12))
+    ]),
+    L(4,"COMIDA Y CASA",[
+      C("Tengo hambre.","I'm hungry.","TEHN-goh AHM-breh","Literally: I have hunger.",F(4,1)),
+      C("Tengo sed.","I'm thirsty.","TEHN-goh sehd","Say it and ask for water.",F(4,2)),
+      C("Quisiera un café, por favor.","I'd like a coffee, please.","kee-see-EH-rah oon kah-FEH por fah-VOR","The polite way to order anything.",F(4,3)),
+      C("La cuenta, por favor.","The check, please.","lah KWEHN-tah por fah-VOR","At the end of a meal.",F(4,4)),
+      C("Está muy rico.","It's really tasty.","ehs-TAH mwee REE-koh","Compliment the cook.",F(4,5)),
+      C("¿Qué hay para comer?","What's there to eat?","keh AH-ee PAH-rah koh-MEHR","At home or a friend's house.",F(4,6)),
+      C("Voy a cocinar esta noche.","I'm going to cook tonight.","boy ah koh-see-NAHR EHS-tah NOH-cheh","Talking about dinner plans.",F(4,7)),
+      C("¿Me pasas la sal?","Can you pass me the salt?","meh PAH-sahs lah SAHL","At the table.",F(4,8)),
+      C("Necesito ir al mercado.","I need to go to the market.","neh-seh-SEE-toh eer ahl mehr-KAH-doh","When running errands.",F(4,9)),
+      C("Vivo en una casa pequeña.","I live in a small house.","VEE-voh ehn OO-nah KAH-sah peh-KEH-nyah","Describing where you live.",F(4,10)),
+      C("¿A qué hora cenamos?","What time do we have dinner?","ah keh OH-rah seh-NAH-mohs","Evening plans at home.",F(4,11)),
+      C("Me encanta esta comida.","I love this food.","meh ehn-KAHN-tah EHS-tah koh-MEE-dah","Stronger than me gusta.",F(4,12))
+    ]),
+    L(5,"FAMILIA Y ÁNIMO",[
+      C("Me siento muy bien hoy.","I feel really good today.","meh see-EHN-toh mwee bee-EHN oy","A great answer to ¿cómo estás?",F(5,1)),
+      C("Me siento un poco cansado.","I feel a bit tired.","meh see-EHN-toh oon POH-koh kahn-SAH-doh","An honest answer after a long day.",F(5,2)),
+      C("Tengo dos hermanos.","I have two siblings.","TEHN-goh dohs ehr-MAH-nohs","Talking about your family.",F(5,3)),
+      C("Mi familia vive en Chile.","My family lives in Chile.","mee fah-MEE-lee-ah VEE-veh ehn CHEE-leh","Sharing where your family is.",F(5,4)),
+      C("¿Tienes hijos?","Do you have children?","tee-EH-nehs EE-hohs","A common friendly question.",F(5,5)),
+      C("Hoy es un día hermoso.","Today is a beautiful day.","oy ehs oon DEE-ah ehr-MOH-soh","Small talk about the day.",F(5,6)),
+      C("Hace mucho calor hoy.","It's very hot today.","AH-seh MOO-choh kah-LOR oy","Summer small talk.",F(5,7)),
+      C("Mañana será otro día.","Tomorrow will be another day.","mah-NYAH-nah seh-RAH OH-troh DEE-ah","Comforting words after a hard day.",F(5,8)),
+      C("Estoy muy contento.","I'm very happy.","ehs-TOY mwee kohn-TEHN-toh","Sharing good news.",F(5,9)),
+      C("Tengo un poco de miedo.","I'm a little scared.","TEHN-goh oon POH-koh deh mee-EH-doh","It's okay to say this.",F(5,10)),
+      C("¿Qué día es hoy?","What day is it today?","keh DEE-ah ehs oy","Checking the calendar.",F(5,11)),
+      C("Nos vemos el sábado.","See you on Saturday.","nohs VEH-mohs ehl SAH-bah-doh","Making weekend plans.",F(5,12))
+    ]),
+    L(6,"MOVERSE",[
+      C("¿Dónde queda la plaza?","Where is the plaza?","DOHN-deh KEH-dah lah PLAH-sah","Asking for a landmark.",F(6,1)),
+      C("¿Está lejos de aquí?","Is it far from here?","ehs-TAH LEH-hohs deh ah-KEE","Before you decide to walk.",F(6,2)),
+      C("A la izquierda.","To the left.","ah lah ees-kee-EHR-dah","Following directions.",F(6,3)),
+      C("A la derecha.","To the right.","ah lah deh-REH-chah","Following directions.",F(6,4)),
+      C("Sigue derecho dos cuadras.","Go straight two blocks.","SEE-geh deh-REH-choh dohs KWAH-drahs","Directions you'll hear back.",F(6,5)),
+      C("Estoy buscando una farmacia.","I'm looking for a pharmacy.","ehs-TOY boos-KAHN-doh OO-nah fahr-MAH-see-ah","Swap in any place you need.",F(6,6)),
+      C("¿Cuánto vale esto?","How much does this cost?","KWAHN-toh VAH-leh EHS-toh","The Chilean way to ask a price.",F(6,7)),
+      C("Es muy caro.","It's too expensive.","ehs mwee KAH-roh","At the market, with a smile.",F(6,8)),
+      C("¿Tiene algo más barato?","Do you have something cheaper?","tee-EH-neh AHL-goh mahs bah-RAH-toh","Bargaining, politely.",F(6,9)),
+      C("Voy a llevarme esto.","I'll take this one.","boy ah yeh-VAHR-meh EHS-toh","When you've decided to buy it.",F(6,10)),
+      C("¿Acepta tarjeta?","Do you take cards?","ah-SEHP-tah tahr-HEH-tah","Ask before you pay.",F(6,11)),
+      C("Necesito un taxi, por favor.","I need a taxi, please.","neh-seh-SEE-toh oon TAHK-see por fah-VOR","When you need a ride.",F(6,12))
+    ]),
+    L(7,"OPINIONES",[
+      C("¿Qué te parece?","What do you think of it?","keh teh pah-REH-seh","Ask someone's honest opinion.",F(7,1)),
+      C("Me gusta porque es simple.","I like it because it's simple.","meh GOOS-tah POR-keh ehs SEEM-pleh","Give a reason, not just a like.",F(7,2)),
+      C("Creo que tienes razón.","I think you're right.","KREH-oh keh tee-EH-nehs rah-SOHN","Agreeing with someone.",F(7,3)),
+      C("No estoy de acuerdo.","I don't agree.","noh ehs-TOY deh ah-KWEHR-doh","Disagree politely, then explain.",F(7,4)),
+      C("Para mí, es importante.","For me, it's important.","PAH-rah MEE ehs eem-por-TAHN-teh","Start a personal opinion with this.",F(7,5)),
+      C("Me encanta porque me hace reír.","I love it because it makes me laugh.","meh ehn-KAHN-tah POR-keh meh AH-seh reh-EER","Say why something delights you.",F(7,6)),
+      C("Prefiero el café al té.","I prefer coffee over tea.","preh-fee-EH-roh ehl kah-FEH ahl TEH","State a preference.",F(7,7)),
+      C("¿No te parece curioso?","Don't you find it curious?","noh teh pah-REH-seh koo-ree-OH-soh","Invite someone to wonder with you.",F(7,8)),
+      C("A mi parecer, vale la pena.","In my view, it's worth it.","ah mee pah-reh-SEHR VAH-leh lah PEH-nah","Recommend something warmly.",F(7,9)),
+      C("Me aburre un poco.","It bores me a little.","meh ah-BOO-rreh oon POH-koh","An honest, gentle dislike.",F(7,10)),
+      C("Pienso que mañana lloverá.","I think it will rain tomorrow.","pee-EHN-soh keh mah-NYAH-nah yoh-veh-RAH","An opinion about what's coming.",F(7,11)),
+      C("Lo mejor es hablar con calma.","The best thing is to talk calmly.","loh meh-HOR ehs ah-BLAHR kohn KAHL-mah","Advice you'd give a friend.",F(7,12))
+    ]),
+    L(8,"DESCRIPCIONES",[
+      C("Es una persona muy amable.","She's a very kind person.","ehs OO-nah pehr-SOH-nah mwee ah-MAH-bleh","Describing someone's character.",F(8,1)),
+      C("Mi barrio es tranquilo.","My neighborhood is quiet.","mee BAH-rree-oh ehs trahn-KEE-loh","Describing where you live.",F(8,2)),
+      C("La casa es antigua pero linda.","The house is old but lovely.","lah KAH-sah ehs ahn-TEE-gwah PEH-roh LEEN-dah","Old can be beautiful too.",F(8,3)),
+      C("Él es alto y de pelo oscuro.","He's tall with dark hair.","ehl ehs AHL-toh ee deh PEH-loh ohs-KOO-roh","Describing how someone looks.",F(8,4)),
+      C("El pueblo se ve hermoso al atardecer.","The town looks beautiful at sunset.","ehl PWEH-bloh seh veh ehr-MOH-soh ahl ah-tahr-deh-SEHR","Describing a place you love.",F(8,5)),
+      C("Ella siempre tiene una sonrisa.","She always has a smile.","EH-yah see-EHM-preh tee-EH-neh OO-nah sohn-REE-sah","A warm way to describe someone.",F(8,6)),
+      C("El mar está tranquilo hoy.","The sea is calm today.","ehl MAHR ehs-TAH trahn-KEE-loh oy","Describing nature around you.",F(8,7)),
+      C("Es un lugar lleno de vida.","It's a place full of life.","ehs oon loo-GAHR YEH-noh deh VEE-dah","For markets, plazas, festivals.",F(8,8)),
+      C("Mi abuela cocina como nadie.","My grandma cooks like no one else.","mee ah-BWEH-lah koh-SEE-nah KOH-moh NAH-dee-eh","Family pride, Chilean style.",F(8,9)),
+      C("Las calles son estrechas y coloridas.","The streets are narrow and colorful.","lahs KAH-yehs sohn ehs-TREH-chahs ee koh-loh-REE-dahs","Painting a place with words.",F(8,10)),
+      C("Es de esas personas que escuchan.","He's one of those people who listen.","ehs deh EH-sahs pehr-SOH-nahs keh ehs-KOO-chahn","Describing what matters most.",F(8,11)),
+      C("El cielo se tiñe de naranja.","The sky turns orange.","ehl see-EH-loh seh TEE-nyeh deh nah-RAHN-hah","Sunset, described simply.",F(8,12))
+    ]),
+    L(9,"CONVERSACIÓN",[
+      C("¿Qué crees que sienten las nubes?","What do you think the clouds feel?","keh KREH-ehs keh see-EHN-tehn lahs NOO-behs","Francisco's question — pure wonder.",F(9,1)),
+      C("¿Qué harías con un día libre?","What would you do with a free day?","keh ah-REE-ahs kohn oon DEE-ah LEE-breh","Opens up real conversation.",F(9,2)),
+      C("¿Qué te hace feliz de verdad?","What makes you truly happy?","keh teh AH-seh feh-LEES deh vehr-DAHD","Ask it, then really listen.",F(9,3)),
+      C("Cuéntame de tu infancia.","Tell me about your childhood.","KWEHN-tah-meh deh too een-FAHN-see-ah","An invitation to stories.",F(9,4)),
+      C("¿Cuál es tu recuerdo favorito?","What's your favorite memory?","kwahl ehs too reh-KWEHR-doh fah-voh-REE-toh","Everyone has a good answer.",F(9,5)),
+      C("¿Qué sueño quieres cumplir?","What dream do you want to fulfill?","keh SWE-nyoh kee-EH-rehs koom-PLEER","Ask about hopes, not jobs.",F(9,6)),
+      C("¿A quién admiras y por qué?","Who do you admire, and why?","ah kee-EHN ahd-MEE-rahs ee por KEH","Values, in one question.",F(9,7)),
+      C("¿Qué aprendiste este año?","What did you learn this year?","keh ah-prehn-DEES-teh EHS-teh AH-nyoh","A great end-of-year question.",F(9,8)),
+      C("Si pudieras viajar en el tiempo, ¿a dónde irías?","If you could time-travel, where would you go?","see poo-dee-EH-rahs vee-ah-HAHR ehn ehl tee-EHM-poh ah DOHN-deh ee-REE-ahs","Hypotheticals spark the best talks.",F(9,9)),
+      C("¿Qué significa el hogar para ti?","What does home mean to you?","keh seeg-nee-FEE-kah ehl oh-GAHR PAH-rah tee","Deeper than where do you live.",F(9,10)),
+      C("¿De qué estás agradecido hoy?","What are you grateful for today?","deh keh ehs-TAHS ah-grah-deh-SEE-doh oy","A gentle daily question.",F(9,11)),
+      C("¿Qué te gustaría que te preguntara?","What would you like me to ask you?","keh teh goos-tah-REE-ah keh teh preh-goon-TAH-rah","Let them lead the conversation.",F(9,12))
+    ]),
+    L(10,"HISTORIAS",[
+      C("Cuando era niño, vivía en el campo.","When I was a child, I lived in the countryside.","KWAHN-doh EH-rah NEE-nyoh vee-VEE-ah ehn ehl KAHM-poh","How so many stories begin.",F(10,1)),
+      C("Todo empezó una mañana de verano.","It all began one summer morning.","TOH-doh ehm-peh-SOH OO-nah mah-NYAH-nah deh veh-RAH-noh","A storyteller's opening line.",F(10,2)),
+      C("De repente, escuchamos un ruido.","Suddenly, we heard a noise.","deh reh-PEHN-teh ehs-koo-CHAH-mohs oon RWEE-doh","Build suspense in a story.",F(10,3)),
+      C("Si tuviera más tiempo, aprendería piano.","If I had more time, I'd learn piano.","see too-vee-EH-rah mahs tee-EHM-poh ah-prehn-deh-REE-ah pee-AH-noh","The classic if I had… wish.",F(10,4)),
+      C("Ojalá pudiéramos quedarnos más.","I wish we could stay longer.","oh-hah-LAH poo-dee-EH-rah-mohs keh-DAHR-nohs mahs","Ojalá: hoping with your heart.",F(10,5)),
+      C("Me acuerdo de cuando llovía por días.","I remember when it rained for days.","meh ah-KWEHR-doh deh KWAHN-doh yoh-VEE-ah por DEE-ahs","Memory, southern Chile style.",F(10,6)),
+      C("Al final, todo salió bien.","In the end, everything turned out fine.","ahl fee-NAHL TOH-doh sah-lee-OH bee-EHN","How good stories land.",F(10,7)),
+      C("¿Te imaginas vivir junto al mar?","Can you imagine living by the sea?","teh ee-mah-HEE-nahs vee-VEER HOON-toh ahl MAHR","Dream out loud together.",F(10,8)),
+      C("Había una vez un pueblo pequeño.","Once upon a time there was a small town.","ah-BEE-ah OO-nah vehs oon PWEH-bloh peh-KEH-nyoh","The oldest opening of all.",F(10,9)),
+      C("Lo que más me sorprendió fue…","What surprised me most was…","loh keh mahs meh sohr-prehn-dee-OH fweh","Lead into the twist of a story.",F(10,10)),
+      C("Si las paredes hablaran…","If walls could talk…","see lahs pah-REH-dehs ah-BLAH-rahn","For old houses full of history.",F(10,11)),
+      C("Y así aprendí lo que importa.","And that's how I learned what matters.","ee ah-SEE ah-prehn-DEE loh keh eem-POR-tah","A closing line with heart.",F(10,12))
+    ])
+  ];
+  var PICKER_NAMES = ["Básicos","Saludos","Preguntas","Comida y casa","Familia","Moverse","Opiniones","Descripciones","Conversación","Historias"];
+
+  /* ---------- Progress (completed-level markers only, persisted) ----------
+     All levels are always open. "done" is purely a visual checkmark in the
+     picker — it never gates anything. */
+  var store = { done: {}, last: 1 };
+  try{
+    var raw = localStorage.getItem('sf-progress-v2');
+    if (raw){ var p = JSON.parse(raw); if (p && p.done && typeof p.done === 'object') store = p; }
+  }catch(e){}
+  function save(){
+    try{ localStorage.setItem('sf-progress-v2', JSON.stringify(store)); }catch(e){}
+  }
+
+  var levelIdx = Math.min(Math.max((store.last || 1) - 1, 0), LEVELS.length - 1);
+  var order = [], idx = 0, flipped = false;
+  function newOrder(){ order = LEVELS[levelIdx].cards.map(function(_, i){ return i; }); }
+
+  var stage = document.getElementById('stage');
+  var card = document.getElementById('card');
+  var kickerFront = document.getElementById('kickerFront');
+  var heroWord = document.getElementById('heroWord');
+  var phoneticFront = document.getElementById('phoneticFront');
+  var phoneticBack = document.getElementById('phoneticBack');
+  var meaning = document.getElementById('meaning');
+  var hintEl = document.getElementById('hint');
+  var cur = document.getElementById('cur');
+  var tot = document.getElementById('tot');
+  var chipText = document.getElementById('chipText');
+  var speakBtn = document.getElementById('speakBtn');
+  var speakLabel = document.getElementById('speakLabel');
+  var toast = document.getElementById('toast');
+  var picker = document.getElementById('picker');
+  var pickerGrid = document.getElementById('pickerGrid');
+
+  if (location.search.indexOf('clip') !== -1) stage.classList.add('clipped');
+
+  function fit(){
+    var s = Math.min(window.innerWidth, window.innerHeight) / 480;
+    stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+  function buzz(ms){
+    if (navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} }
+  }
+
+  function heroSize(text){
+    var n = text.length;
+    if (n <= 4) return 84;
+    if (n <= 6) return 72;
+    if (n <= 9) return 60;
+    if (n <= 12) return 52;
+    if (n <= 18) return 42;
+    if (n <= 26) return 34;
+    if (n <= 36) return 28;
+    return 24;
+  }
+  function meaningSize(text){
+    var n = text.length;
+    if (n <= 12) return 40;
+    if (n <= 20) return 33;
+    if (n <= 30) return 27;
+    return 23;
+  }
+
+  var toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 2400);
+  }
+
+  function markProgress(){
+    var lvl = LEVELS[levelIdx];
+    if (idx === lvl.cards.length - 1 && !store.done[lvl.num]){
+      store.done[lvl.num] = true;
+      save();
+      buzz([18, 40, 18, 40, 30]);
+      showToast(lvl.num >= LEVELS.length ? '¡Nivel 10 completo! ¡Felicidades!' :
+        '¡Nivel ' + lvl.num + ' completo! ✓');
+    }
+  }
+
+  function render(){
+    var lvl = LEVELS[levelIdx];
+    var w = lvl.cards[order[idx]];
+    kickerFront.textContent = 'NIVEL ' + lvl.num + ' · ' + lvl.theme;
+    heroWord.textContent = w.es;
+    heroWord.style.fontSize = heroSize(w.es) + 'px';
+    phoneticFront.textContent = w.ph;
+    phoneticFront.style.fontSize = (w.ph.length > 34 ? 17 : 21) + 'px';
+    meaning.textContent = w.en;
+    meaning.style.fontSize = meaningSize(w.en) + 'px';
+    phoneticBack.textContent = w.ph;
+    phoneticBack.style.fontSize = (w.ph.length > 34 ? 17 : 20) + 'px';
+    hintEl.textContent = w.hint;
+    hintEl.style.display = w.hint ? 'block' : 'none';
+    cur.textContent = String(idx + 1);
+    tot.textContent = String(lvl.cards.length);
+    chipText.textContent = 'Nivel ' + lvl.num;
+    card.classList.toggle('flipped', flipped);
+    speakLabel.textContent = 'Tap to hear it';
+    markProgress();
+  }
+
+  function show(newIdx, doBuzz){
+    var n = LEVELS[levelIdx].cards.length;
+    idx = ((newIdx % n) + n) % n;
+    flipped = false;
+    stopCurrent();
+    render();
+    if (doBuzz) buzz(15);
+  }
+
+  function setLevel(num){
+    levelIdx = num - 1;
+    store.last = num; save();
+    newOrder(); idx = 0; flipped = false;
+    stopCurrent();
+    render();
+    buzz(15);
+  }
+
+  function flip(){
+    flipped = !flipped;
+    card.classList.toggle('flipped', flipped);
+    buzz(12);
+  }
+
+  /* ---------- Level picker ---------- */
+  function buildPicker(){
+    pickerGrid.innerHTML = '';
+    LEVELS.forEach(function(lvl, i){
+      var b = document.createElement('button');
+      b.className = 'lvl' + (i === levelIdx ? ' current' : '') +
+        (store.done[lvl.num] ? ' done' : '');
+      var st = store.done[lvl.num] ? '<span class="st">✓</span>' : '';
+      b.innerHTML = '<span class="num">' + lvl.num + '</span><span class="nm">' +
+        PICKER_NAMES[i] + '</span>' + st;
+      b.setAttribute('aria-label', 'Level ' + lvl.num + ' ' + PICKER_NAMES[i] +
+        (store.done[lvl.num] ? ' (completed)' : ''));
+      b.addEventListener('click', function(){
+        picker.classList.remove('open');
+        setLevel(lvl.num);
+      });
+      pickerGrid.appendChild(b);
+    });
+  }
+  document.getElementById('levelChip').addEventListener('click', function(){
+    buildPicker(); picker.classList.add('open'); buzz(12);
+  });
+  document.getElementById('closePicker').addEventListener('click', function(){
+    picker.classList.remove('open'); buzz(10);
+  });
+
+  /* ---------- Audio: recorded clips via Web Audio (proven Charm recipe) ----------
+     Clips are fetched, decoded with decodeAudioData, and played through ONE
+     master GainNode at 0.45. The AudioContext is created / resumed inside the
+     speaker-tap gesture. speechSynthesis is ONLY a last-resort fallback if a
+     clip fails to load. No <audio> element is used as the playback path. */
+  var actx = null, master = null;
+  var buffers = {};
+  var loading = {};
+  var currentSource = null;
+
+  function ensureAudio(){
+    if (!actx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = 0.45;
+      master.connect(actx.destination);
+    }
+    if (actx.state === 'suspended'){ actx.resume(); }
+    return true;
+  }
+
+  function loadBuffer(file){
+    if (buffers[file]) return Promise.resolve(buffers[file]);
+    if (loading[file]) return loading[file];
+    loading[file] = fetch(file)
+      .then(function(r){ if (!r.ok) throw new Error('fetch ' + r.status); return r.arrayBuffer(); })
+      .then(function(ab){ return actx.decodeAudioData(ab); })
+      .then(function(buf){ buffers[file] = buf; delete loading[file]; return buf; })
+      .catch(function(err){ delete loading[file]; throw err; });
+    return loading[file];
+  }
+
+  function stopCurrent(){
+    if (currentSource){ try{ currentSource.stop(); }catch(e){} currentSource = null; }
+    speakBtn.classList.remove('playing');
+  }
+
+  function fallbackSpeak(text){
+    try{
+      if (!window.speechSynthesis) return;
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-ES'; u.rate = 0.85;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  function currentCard(){ return LEVELS[levelIdx].cards[order[idx]]; }
+
+  function playWord(){
+    var w = currentCard();
+    buzz(12);
+    if (!ensureAudio()){ fallbackSpeak(w.es); return; }
+    stopCurrent();
+    speakBtn.classList.add('playing');
+    speakLabel.textContent = 'Playing…';
+    loadBuffer(w.file).then(function(buf){
+      var src = actx.createBufferSource();
+      src.buffer = buf;
+      src.connect(master);
+      src.onended = function(){
+        if (currentSource === src) currentSource = null;
+        speakBtn.classList.remove('playing');
+        speakLabel.textContent = 'Tap to hear it';
+      };
+      currentSource = src;
+      src.start(0);
+    }).catch(function(){
+      speakBtn.classList.remove('playing');
+      speakLabel.textContent = 'Tap to hear it';
+      fallbackSpeak(w.es);
+    });
+  }
+
+  function warmCache(){
+    if (!actx) return;
+    var cards = LEVELS[levelIdx].cards;
+    [order[idx], order[(idx+1)%cards.length], order[(idx+cards.length-1)%cards.length]]
+      .forEach(function(di){ loadBuffer(cards[di].file).catch(function(){}); });
+  }
+
+  card.addEventListener('pointerdown', function(e){ e.preventDefault(); flip(); warmCache(); });
+  speakBtn.addEventListener('click', function(e){ e.stopPropagation(); playWord(); warmCache(); });
+  document.getElementById('prevBtn').addEventListener('click', function(){ show(idx - 1, true); warmCache(); });
+  document.getElementById('nextBtn').addEventListener('click', function(){ show(idx + 1, true); warmCache(); });
+  document.getElementById('shuffleBtn').addEventListener('click', function(){
+    for (var i = order.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = order[i]; order[i] = order[j]; order[j] = t;
+    }
+    show(0, true);
+    buzz([14, 30, 14]);
+    warmCache();
+  });
+
+  newOrder();
+  render();
+})();
+</script>
+</body>
+</html>

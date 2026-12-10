@@ -16,7 +16,7 @@ This repo is the short, practical version of everything learned building real ap
 ## Start Building
 
 1. **Read the 5 numbers below.** That's 90% of fitting the screen.
-2. **Open an example** — [`examples/calculator.html`](examples/calculator.html) (clean layout, no sensors), [`examples/sensor-demo.html`](examples/sensor-demo.html) (sensors done right — six pages now, including a Spin pinwheel driven by the gyroscope and a tilt-theremin Sound Wave page), or [`examples/fidget.html`](examples/fidget.html) (a real shipped app: vibration, Web Audio done right, and a light design that survives the Charm's locked dark mode). All are single self-contained HTML files: open in a browser, or load as a Muse Space.
+2. **Open an example** — [`examples/calculator.html`](examples/calculator.html) (clean layout, no sensors), [`examples/sensor-demo.html`](examples/sensor-demo.html) (sensors done right — six pages now, including a Spin pinwheel driven by the gyroscope and a tilt-theremin Sound Wave page), [`examples/fidget.html`](examples/fidget.html) (a real shipped app: vibration, Web Audio done right, and a light design that survives the Charm's locked dark mode), or [`examples/spanish-flashcards/`](examples/spanish-flashcards/) (a real shipped app: 10 levels of Spanish flashcards with recorded pronunciation audio — the one folder example, because its 132 audio clips ship as files next to the HTML). The first three are single self-contained HTML files: open in a browser, or load as a Muse Space. Spanish Flashcards loads the same way, keeping its `assets/` folder alongside the HTML.
 3. **Building with an AI agent?** Point it at [`AGENTS.md`](AGENTS.md) in this repo. It contains the full spec and tells the agent to save it as a skill.
 4. **Full spec:** [`muse-charm-app-design.md`](muse-charm-app-design.md) — every measurement, the notch path formula, sensor code, and a pre-ship checklist.
 
@@ -83,6 +83,8 @@ muse-charm-app-design.md     ← full measured spec + sensor guide
 examples/
   calculator.html            ← clean modern calculator, no sensors
   sensor-demo.html           ← tilt / gyro+shake / touch / battery, Start Sensors pattern
+  fidget.html                ← vibration + Web Audio, light design in locked dark mode
+  spanish-flashcards/        ← 10-level Spanish flashcards, recorded audio clips in assets/
 assets/
   safe-zones.png             ← the diagram above (rendered from the SVG, with Joshua's Muse avatar)
   safe-zones.svg             ← the diagram source
@@ -98,3 +100,7 @@ The framed geometry in this guide was locked from two apps confirmed perfect on 
 ### Sensor Demo
 Four pages — Bubble Level, Motion Lab (gyro + shake), Touch Pad (multi-touch painting), Battery — in the same clean style. Shows: Generic Sensor API setup, the Start Sensors button, freshness-based liveness with an rAF watchdog, derived pitch/roll, per-sensor diagnostics (state + error *name* only, so it fits the small screen), and the Battery API.
 
+### Spanish Flashcards
+A real shipped app, built and tested on the Charm: 10 levels of Spanish flashcards (132 cards), from basics to real conversation — level 1 is everyday words, levels 2–3 everyday interactions, 4–6 daily-life sentences, 7–8 opinions and descriptions, and 9–10 open conversation. One big card at a time: tap to flip for the English meaning and a phonetic hint, tap the speaker to hear it pronounced. Any level is selectable at any time (finished levels just get a checkmark — nothing is locked).
+
+The lesson worth copying: **pronunciation is 132 bundled recorded clips, not device text-to-speech.** `speechSynthesis` was silent on the real Charm, so each card plays a recorded clip fetched and decoded with `decodeAudioData`, routed through one master `GainNode` at 0.45 (Web Audio ignores system volume), with the `AudioContext` created/resumed inside the speaker-tap gesture. That's why this example is a folder — [`examples/spanish-flashcards/spanish-flashcards.html`](examples/spanish-flashcards/spanish-flashcards.html) plus `assets/*.mp3` — instead of a single file. See [`examples/spanish-flashcards/README.md`](examples/spanish-flashcards/README.md) for how to test it.
