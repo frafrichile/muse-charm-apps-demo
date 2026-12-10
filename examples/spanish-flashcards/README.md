@@ -4,6 +4,8 @@ A Spanish flashcard app for the Muse Charm, built to this repo's guide
 (480×480 stage, 48px safe box, camera keep-clear zone, declared
 `color-scheme`) and tested on a real Charm.
 
+Created by Francisco Saravia ([@frafrichile](https://github.com/frafrichile)), December 2026.
+
 ## What it is
 
 - **10 levels, 132 cards.** Level 1 is everyday basics; levels 2–3 are
